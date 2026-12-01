@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ensureAudio, playNotes } from '#lib/audio/engine.ts';
+	import { ensureAudio, playArpeggio, playNotes } from '#lib/audio/engine.ts';
 	import { m } from '#lib/i18n.ts';
 	import { midi } from '#lib/midi/midi.svelte.ts';
 	import Piano from './Piano.svelte';
@@ -13,6 +13,8 @@
 		marked?: ReadonlyMap<number, 'good' | 'bad' | 'hint'>;
 		disabled?: boolean;
 		maxNotes?: number;
+		/** Play the selection one note at a time, as a scale, instead of as a chord. */
+		arpeggiate?: boolean;
 	}
 
 	let {
@@ -21,7 +23,8 @@
 		high = 84,
 		marked = new Map(),
 		disabled = false,
-		maxNotes = 12
+		maxNotes = 12,
+		arpeggiate = false
 	}: Props = $props();
 
 	function toggle(note: number): void {
@@ -33,6 +36,13 @@
 		if (selected.size >= maxNotes) return;
 		selected.add(note);
 		void ensureAudio().then(() => playNotes([note], 0.8));
+	}
+
+	async function hearSelection(): Promise<void> {
+		await ensureAudio();
+		const notes = [...selected].sort((a, b) => a - b);
+		if (arpeggiate) playArpeggio(notes, 0.3, 0.6);
+		else playNotes(notes);
 	}
 
 	const stop = midi.onNote((event) => {
@@ -57,11 +67,7 @@
 		>
 			{m.action_clear()}
 		</button>
-		<button
-			type="button"
-			onclick={() => void ensureAudio().then(() => playNotes([...selected].sort((a, b) => a - b)))}
-			disabled={selected.size === 0}
-		>
+		<button type="button" onclick={() => void hearSelection()} disabled={selected.size === 0}>
 			{m.action_hear_it()}
 		</button>
 	</div>
