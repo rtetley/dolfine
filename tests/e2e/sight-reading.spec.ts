@@ -82,6 +82,49 @@ test.describe('sight reading', () => {
 		).toBeVisible();
 	});
 
+	test('the playhead follows the click, even when the audio pauses', async ({ page }) => {
+		await page.addInitScript(() => {
+			const clicks: number[] = [];
+			const prototype = OscillatorNode.prototype;
+			const start = Reflect.get<OscillatorNode, 'start'>(prototype, 'start');
+			prototype.start = function (when = 0) {
+				// Tone also starts a silent oscillator straight away, to unlock audio.
+				if (this.context instanceof AudioContext && when > 0.05) {
+					clicks.push(when);
+					Object.assign(window, { __audio: { context: this.context, clicks } });
+				}
+				start.call(this, when);
+			};
+		});
+		await seedStorage(page, { 'prefs:sight-reading': { ...SLOW_RUN, meter: '4/4' } });
+		await page.goto('sight-reading');
+		await page.getByRole('button', { name: 'Start' }).click();
+		await page.getByRole('button', { name: 'Start now' }).click();
+
+		const appeared = await page.waitForFunction(() => {
+			if (!document.querySelector('.cursor')) return null;
+			const { context, clicks } = (
+				window as unknown as { __audio: { context: AudioContext; clicks: number[] } }
+			).__audio;
+			return { afterDownbeat: context.currentTime - clicks[4] };
+		});
+		const { afterDownbeat } = (await appeared.jsonValue()) ?? { afterDownbeat: NaN };
+		expect(afterDownbeat).toBeGreaterThanOrEqual(0);
+		expect(afterDownbeat).toBeLessThan(0.5);
+
+		const [before, after] = await page.evaluate(async () => {
+			const { context } = (window as unknown as { __audio: { context: AudioContext } }).__audio;
+			const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+			const x = () => parseFloat(document.querySelector<HTMLElement>('.cursor')!.style.left);
+			await context.suspend();
+			await wait(100);
+			const paused = x();
+			await wait(600);
+			return [paused, x()];
+		});
+		expect(after).toBeCloseTo(before, 0);
+	});
+
 	test('stopping a run keeps the exercise on screen', async ({ page }) => {
 		await seedStorage(page, { 'prefs:sight-reading': SLOW_RUN });
 		await page.goto('sight-reading');

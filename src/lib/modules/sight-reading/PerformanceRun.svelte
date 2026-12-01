@@ -2,7 +2,7 @@
 	import { m } from '#lib/i18n.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { AsyncStart } from '#lib/audio/asyncStart.svelte.ts';
-	import { audioContext, audioToPerformanceTime, ensureAudio } from '#lib/audio/engine.ts';
+	import { audioContext, elapsedSince, ensureAudio } from '#lib/audio/engine.ts';
 	import {
 		type MetronomeHandle,
 		type MetronomeTick,
@@ -45,6 +45,7 @@
 	let micProblem = $state<MicrophoneError | null>(null);
 
 	const score = $derived(exerciseScore(exercise, { showReferences: prefs.referenceNotes }));
+	const track = $derived(layout ? buildTrack(exercise, layout) : []);
 	const beat = $derived(metronomeBeat(exercise.meter, exercise.tempo));
 	const profile = $derived(prefs.input === 'voice' ? voiceProfile.for(settings.noteNames) : null);
 
@@ -112,14 +113,13 @@
 			onTick: (value) => (tick = value),
 			onEnd: finish
 		});
-		const readingStart = audioToPerformanceTime(handle.readingStartTime);
+		const readingStart = handle.readingStartTime;
 		stopListening = midi.onNote((event) => {
-			if (event.on) played.push({ midi: event.midi, time: event.time - readingStart });
+			if (event.on) played.push({ midi: event.midi, time: elapsedSince(readingStart, event.time) });
 		});
 		phase = 'running';
-		const track = layout ? buildTrack(exercise, layout) : [];
 		const animate = (): void => {
-			const elapsed = performance.now() - readingStart;
+			const elapsed = elapsedSince(readingStart);
 			cursor = layout
 				? cursorAt(track, elapsed, exercise.durationMs, layout.systems, layout.width)
 				: null;

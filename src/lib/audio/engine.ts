@@ -1,3 +1,4 @@
+import { heardElapsedMs } from './clock';
 import type { Instruments, Tone } from './instruments';
 
 let context: AudioContext | null = null;
@@ -26,6 +27,7 @@ export async function ensureAudio(): Promise<void> {
 	instruments = await loading;
 }
 
+/** When to schedule sounds from: Tone's clock runs its 0.1 s lookahead ahead of the audio clock. */
 export const now = (): number => instruments?.tone.now() ?? 0;
 
 /** The context the metronome is scheduled on, once `ensureAudio` has run. */
@@ -80,6 +82,7 @@ export function scheduleUi(callback: () => void, at: number): void {
 	instruments?.tone.getDraw().schedule(callback, at);
 }
 
-export function audioToPerformanceTime(audioTime: number): number {
-	return performance.now() + (audioTime - now()) * 1000;
+/** Milliseconds from hearing the sound scheduled at `audioTime` to `at`, a `performance.now()` time. */
+export function elapsedSince(audioTime: number, at = performance.now()): number {
+	return context ? heardElapsedMs(context, audioTime, performance.now() - at) : 0;
 }
