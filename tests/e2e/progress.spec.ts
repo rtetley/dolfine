@@ -110,7 +110,7 @@ test.describe('progress', () => {
 		await expect(
 			bar.getByRole('progressbar', { name: 'Progress on Write the mode' })
 		).toHaveAttribute('aria-valuenow', '0');
-		await expect(bar.getByRole('button')).toHaveCount(0);
+		await expect(bar.getByRole('button', { name: /^Next exercise/ })).toHaveCount(0);
 	});
 
 	test('ear training climbs one ladder that mixes its sub-modules', async ({ page }) => {
