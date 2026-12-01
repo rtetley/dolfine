@@ -108,11 +108,12 @@
 	};
 
 	const loadNotice = async () => {
-		const [notice, text] = await Promise.all([
+		const [notice, bar, text] = await Promise.all([
 			import('#lib/components/ProgressNotice.svelte'),
+			import('#lib/components/ExerciseProgress.svelte'),
 			import('#lib/modules/sight-reading/ladderText.ts')
 		]);
-		return { ProgressNotice: notice.default, ...text };
+		return { ProgressNotice: notice.default, ExerciseProgress: bar.default, ...text };
 	};
 
 	function pick(level: Level, drill: SightReadingDrill): void {
@@ -176,6 +177,17 @@
 				view === 'practice' ? 'practice' : 'performance'
 			)}
 		</p>
+		{#await loadNotice() then { ExerciseProgress, SIGHT_READING_DRILL_LABELS }}
+			<ExerciseProgress
+				track="sight-reading"
+				level={prefs.level}
+				exercise={prefs.exercise}
+				label={SIGHT_READING_DRILL_LABELS[prefs.exercise]}
+				labels={SIGHT_READING_DRILL_LABELS}
+				onexercise={(next: SightReadingDrill) => pick(prefs.level, next)}
+				onlevels={() => (view = 'setup')}
+			/>
+		{/await}
 		{#key runKey}
 			{#if view === 'performance'}
 				<PerformanceRun
@@ -212,14 +224,8 @@
 					{#if !countsForLadder}
 						<p class="note">{m.sight_run_not_counted()}</p>
 					{/if}
-					{#await loadNotice() then { ProgressNotice, SIGHT_READING_DRILL_LABELS }}
-						<ProgressNotice
-							track="sight-reading"
-							level={prefs.level}
-							exercise={prefs.exercise}
-							label={SIGHT_READING_DRILL_LABELS[prefs.exercise]}
-							onlevel={openLevel}
-						/>
+					{#await loadNotice() then { ProgressNotice }}
+						<ProgressNotice track="sight-reading" level={prefs.level} onlevel={openLevel} />
 					{/await}
 				{/if}
 			{/if}

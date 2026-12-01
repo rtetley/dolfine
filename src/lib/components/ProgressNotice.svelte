@@ -4,18 +4,15 @@
 	import type { TrackId } from '#lib/progress/ladder.ts';
 	import { achievementDetail, achievementTitle } from '#lib/progress/labels.ts';
 	import { progress } from '#lib/state/progress.svelte.ts';
-	import LevelProgress from './LevelProgress.svelte';
 
 	interface Props {
 		track: TrackId;
 		level: Level;
-		exercise: string;
-		label: string;
 		/** Offered when the answer just opened a new level. */
 		onlevel: (level: Level) => void;
 	}
 
-	let { track, level, exercise, label, onlevel }: Props = $props();
+	let { track, level, onlevel }: Props = $props();
 
 	const events = $derived(progress.lastEvents);
 	const xp = $derived(events.reduce((sum, e) => sum + (e.kind === 'xp' ? e.amount : 0), 0));
@@ -45,7 +42,6 @@
 				<strong>{achievementTitle(id)}</strong> · {achievementDetail(id)}
 			</p>
 		{/each}
-		<LevelProgress {track} {level} exercise={{ id: exercise, label }} />
 	{/if}
 </div>
 

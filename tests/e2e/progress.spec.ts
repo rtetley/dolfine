@@ -75,12 +75,42 @@ test.describe('progress', () => {
 		await answerNameTheMode(page);
 
 		await expect(page.getByText('Level 2 is now open.')).toBeVisible();
+		await expect(
+			page.getByRole('button', { name: 'Level 2 is open: back to the levels' })
+		).toBeVisible();
 		await page.getByRole('button', { name: 'Move up to Level 2' }).click();
 		await expect(page.getByText('Level 2 · Name the chord')).toBeVisible();
 
 		await page.getByRole('button', { name: 'Back to the levels' }).click();
 		await expect(drillButton(page, 2, 'Name the chord')).toBeEnabled();
 		await expect(levelSection(page, 3).getByText('Locked', { exact: true })).toBeVisible();
+	});
+
+	test('the exercise bar shows from the start and leads to the next exercise once graded', async ({
+		page
+	}) => {
+		await seedStorage(page, {
+			progress: {
+				tracks: {
+					theory: {
+						unlocked: 1,
+						levels: { 1: { answered: 18, correct: 18, drills: { 'name-mode': graded } } }
+					}
+				}
+			}
+		});
+		await page.goto('theory');
+		await startDrill(page, 1, 'Name the mode');
+		const bar = page.getByRole('region', { name: 'Progress on this exercise' });
+		await expect(
+			bar.getByRole('progressbar', { name: 'Progress on Name the mode' })
+		).toHaveAttribute('aria-valuenow', '100');
+		await bar.getByRole('button', { name: 'Next exercise: Write the mode' }).click();
+		await expect(page.getByText('Level 1 · Write the mode')).toBeVisible();
+		await expect(
+			bar.getByRole('progressbar', { name: 'Progress on Write the mode' })
+		).toHaveAttribute('aria-valuenow', '0');
+		await expect(bar.getByRole('button')).toHaveCount(0);
 	});
 
 	test('ear training climbs one ladder that mixes its sub-modules', async ({ page }) => {

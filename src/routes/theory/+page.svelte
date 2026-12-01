@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import GuideText from '#lib/components/GuideText.svelte';
 	import ModuleIntro from '#lib/components/ModuleIntro.svelte';
-	import ProgressNotice from '#lib/components/ProgressNotice.svelte';
 	import ProgressPanel from '#lib/components/ProgressPanel.svelte';
 	import StageMap from '#lib/components/StageMap.svelte';
 	import { m } from '#lib/i18n.ts';
@@ -74,6 +73,15 @@
 		update({ level, exercise });
 		next();
 	}
+
+	// The exercise view's progress loads after the page, which opens on the level map.
+	const loadProgress = async () => {
+		const [bar, notice] = await Promise.all([
+			import('#lib/components/ExerciseProgress.svelte'),
+			import('#lib/components/ProgressNotice.svelte')
+		]);
+		return { ExerciseProgress: bar.default, ProgressNotice: notice.default };
+	};
 
 	// Opened from Continue on the dashboard: go straight back to an exercise.
 	onResume(() => next());
@@ -155,6 +163,17 @@
 		<p class="label">
 			{m.level_heading({ level: prefs.level, detail: THEORY_EXERCISE_LABELS[prefs.exercise] })}
 		</p>
+		{#await loadProgress() then { ExerciseProgress }}
+			<ExerciseProgress
+				track="theory"
+				level={prefs.level}
+				exercise={prefs.exercise}
+				label={THEORY_EXERCISE_LABELS[prefs.exercise]}
+				labels={THEORY_EXERCISE_LABELS}
+				onexercise={(next: TheoryExercise) => pick(prefs.level, next)}
+				onlevels={() => (question = null)}
+			/>
+		{/await}
 		{#key questionKey}
 			{#if question.kind === 'name-mode' || question.kind === 'write-mode'}
 				<ModeExercise {question} {format} onnext={next} onresult={record} />
@@ -172,13 +191,13 @@
 				/>
 			{/if}
 		{/key}
-		<ProgressNotice
-			track="theory"
-			level={prefs.level}
-			exercise={prefs.exercise}
-			label={THEORY_EXERCISE_LABELS[prefs.exercise]}
-			onlevel={(level: Level) => pick(level, THEORY_CURRICULUM[level].drills[0].exercise)}
-		/>
+		{#await loadProgress() then { ProgressNotice }}
+			<ProgressNotice
+				track="theory"
+				level={prefs.level}
+				onlevel={(level: Level) => pick(level, THEORY_CURRICULUM[level].drills[0].exercise)}
+			/>
+		{/await}
 		<div class="actions">
 			<button type="button" onclick={() => (question = null)}>{m.action_back_to_levels()}</button>
 		</div>
