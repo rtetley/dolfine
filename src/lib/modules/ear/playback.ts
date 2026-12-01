@@ -2,6 +2,8 @@ import { ensureAudio, now, playNotes, stopAll } from '#lib/audio/engine.ts';
 import type { AnswerSound } from './answerSound';
 
 const GAP = 0.6;
+/** Time given to the reference A before the drone starts, so the two are heard apart. */
+const REFERENCE_LEAD = 1.8;
 
 /** Schedules a sound from `start` (audio time) and returns how long it lasts, in seconds. */
 function schedule(sound: AnswerSound, start: number): number {
@@ -19,10 +21,13 @@ function schedule(sound: AnswerSound, start: number): number {
 			playNotes(sound.midis, 2, start + 1.1);
 			return 3.1;
 		case 'scale': {
+			const lead = sound.reference === undefined ? 0 : REFERENCE_LEAD;
+			if (sound.reference !== undefined) playNotes([sound.reference], 1.2, start);
+			const from = start + lead;
 			const length = (sound.scale.length + 2) * 0.45;
-			playNotes([sound.root - 12], length, start);
-			sound.scale.forEach((note, i) => playNotes([note], 0.6, start + 0.9 + i * 0.42));
-			return 0.9 + sound.scale.length * 0.42 + 0.6;
+			playNotes([sound.root - 12], length, from);
+			sound.scale.forEach((note, i) => playNotes([note], 0.6, from + 0.9 + i * 0.42));
+			return lead + 0.9 + sound.scale.length * 0.42 + 0.6;
 		}
 	}
 }

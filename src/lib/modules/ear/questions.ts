@@ -10,7 +10,7 @@ import {
 	voiceEarChord
 } from '#lib/music/earChords.ts';
 import { earScaleLevel, type Level } from '#lib/music/levels.ts';
-import { mod, toMidi } from '#lib/music/pitch.ts';
+import { mod, type PitchClassName, toMidi } from '#lib/music/pitch.ts';
 import {
 	buildProgression,
 	type Progression,
@@ -93,9 +93,23 @@ export interface VoicingEarQuestion {
 	options: Option[];
 }
 
+/**
+ * How the student finds the mode's root: written down for them, or worked out by ear from
+ * a reference A played first.
+ */
+export type ModeRootCue = 'named' | 'reference';
+
+/** The A the student measures the root against when it is not written down. */
+export const REFERENCE_A = 69;
+
+/** Up to this level the root is written down; above it, the student hears an A first. */
+export const NAMED_ROOT_UNTIL: Level = 4;
+
 export interface ModeEarQuestion {
 	kind: 'modes';
 	root: number;
+	rootName: PitchClassName;
+	cue: ModeRootCue;
 	scale: number[];
 	mode: ModeId;
 	options: ModeId[];
@@ -253,6 +267,8 @@ function modeQuestion(level: Level, rng: Rng): ModeEarQuestion {
 	return {
 		kind: 'modes',
 		root,
+		rootName: modeRoot,
+		cue: level <= NAMED_ROOT_UNTIL ? 'named' : 'reference',
 		scale: [...scale, root + 12],
 		mode,
 		options: rng.shuffle([mode, ...rng.shuffle(pool.filter((m) => m !== mode)).slice(0, 3)])
