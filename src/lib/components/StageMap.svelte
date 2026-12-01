@@ -115,6 +115,9 @@
 					</svg>
 					<p><strong>{m.stage_locked()}</strong></p>
 					<p class="needs">{unlockSummary(stage.level)}</p>
+					<button type="button" onclick={() => progress.place([module], stage.level)}>
+						{m.stage_unlock_here({ level: stage.level })}
+					</button>
 				</div>
 			{/if}
 		</section>
@@ -230,5 +233,9 @@
 
 	.needs {
 		font-size: var(--step--1);
+	}
+
+	.lock button {
+		margin-top: var(--space-2);
 	}
 </style>
