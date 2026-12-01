@@ -219,7 +219,7 @@
 	"name_mode_prompt": "Which mode is this, and what is its parent scale?",
 	"scale_to_name_label": "Scale to name",
 	"write_mode_prompt_start": "Write",
-	"write_mode_prompt_end": "ascending from {root}, then name its parent scale.",
+	"write_mode_prompt_end": "ascending from {root} up to its octave, then name its parent scale.",
 	"hear_the_scale": "Hear the scale",
 	"scale_right": "The scale is right.",
 	"scale_wrong": "Not quite. The scale is:",

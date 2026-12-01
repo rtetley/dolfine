@@ -16,7 +16,8 @@
 		checkWrittenScale,
 		type ModeQuestion,
 		type ParentChoice,
-		parentOf
+		parentOf,
+		withOctave
 	} from './questions';
 
 	interface Props {
@@ -63,8 +64,7 @@
 
 	const hear = async (): Promise<void> => {
 		await ensureAudio();
-		const midis = question.notes.map(toMidi);
-		playArpeggio([...midis, (midis[0] ?? 60) + 12], 0.3, 0.6);
+		playArpeggio(withOctave(question.notes).map(toMidi), 0.3, 0.6);
 	};
 
 	function check(): void {
@@ -137,7 +137,7 @@
 				{scaleCheck?.ok ? m.scale_right() : m.scale_wrong()}
 			</p>
 			{#if !scaleCheck?.ok}<Score
-					score={scaleScore(question.notes)}
+					score={scaleScore(withOctave(question.notes))}
 					label={m.correct_scale_label()}
 				/>{/if}
 		{/if}

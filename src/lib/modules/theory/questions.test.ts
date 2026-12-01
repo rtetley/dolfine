@@ -8,7 +8,8 @@ import {
 	createQuestion,
 	type ModeQuestion,
 	THEORY_DEFAULTS,
-	THEORY_EXERCISES
+	THEORY_EXERCISES,
+	withOctave
 } from './questions';
 
 describe('theory questions', () => {
@@ -49,9 +50,12 @@ describe('theory questions', () => {
 			{ ...THEORY_DEFAULTS, exercise: 'write-mode' },
 			5
 		) as ModeQuestion;
-		const midis = question.notes.map(toMidi);
+		const midis = withOctave(question.notes).map(toMidi);
+		expect(midis).toHaveLength(8);
+		expect(midis[7] - midis[0]).toBe(12);
 		expect(checkWrittenScale(question, midis).ok).toBe(true);
-		expect(checkWrittenScale(question, midis.slice(0, 6)).ok).toBe(false);
+		expect(checkWrittenScale(question, midis.slice(0, 7)).ok).toBe(false);
+		expect(checkWrittenScale(question, [...midis.slice(0, 7), midis[0] + 24]).ok).toBe(false);
 	});
 
 	it('checks the parent scale', () => {
