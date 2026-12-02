@@ -1,4 +1,5 @@
 import { heardElapsedMs } from './clock';
+import { DeferredNotes } from './deferred';
 import type { Instruments, Tone } from './instruments';
 
 let context: AudioContext | null = null;
@@ -37,6 +38,8 @@ export const audioContext = (): AudioContext | null => context;
 export const chordVelocity = (count: number): number =>
 	Math.min(0.85, 0.85 * Math.sqrt(3 / Math.max(count, 1)));
 
+const deferred = new DeferredNotes(0.5, () => now());
+
 export function playNotes(
 	midis: readonly number[],
 	durationSeconds = 1.6,
@@ -45,7 +48,9 @@ export function playNotes(
 	if (!instruments || midis.length === 0) return;
 	const { tone, piano } = instruments;
 	const notes = midis.map((midi) => tone.Frequency(midi, 'midi').toNote());
-	piano.triggerAttackRelease(notes, durationSeconds, at, chordVelocity(notes.length));
+	deferred.schedule(at, () =>
+		piano.triggerAttackRelease(notes, durationSeconds, at, chordVelocity(notes.length))
+	);
 }
 
 export function playArpeggio(
@@ -64,8 +69,10 @@ export interface ScheduledChord {
 	duration: number;
 }
 
-export function playSchedule(events: readonly ScheduledChord[], offset = now() + 0.1): void {
+/** Plays the chords and returns how long they last, in seconds. */
+export function playSchedule(events: readonly ScheduledChord[], offset = now() + 0.1): number {
 	events.forEach((event) => playNotes(event.midis, event.duration, offset + event.at));
+	return Math.max(0, ...events.map((event) => event.at + event.duration)) + 0.1;
 }
 
 export function click(accent: boolean, at: number, alternate = false): void {
@@ -74,7 +81,9 @@ export function click(accent: boolean, at: number, alternate = false): void {
 	synth.triggerAttackRelease(accent ? 'G6' : alternate ? 'C6' : 'D6', 0.03, at, accent ? 1 : 0.6);
 }
 
+/** Silences the piano, including notes scheduled for later. */
 export function stopAll(): void {
+	deferred.cancelAll();
 	instruments?.piano.releaseAll();
 }
 

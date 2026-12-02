@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ensureAudio, playNotes } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { playNotes } from '#lib/audio/engine.ts';
 	import ChoiceGrid from '#lib/components/ChoiceGrid.svelte';
 	import NoteInput from '#lib/components/NoteInput.svelte';
 	import { chordSymbol, formatSuffix } from '#lib/music/chords.ts';
@@ -90,10 +91,12 @@
 		])
 	);
 
-	const play = async (midis: readonly number[]): Promise<void> => {
-		await ensureAudio();
-		playNotes(midis);
-	};
+	const clip = clipPlayer();
+	const play = (midis: readonly number[]): Promise<void> =>
+		clip.play(() => {
+			playNotes(midis, 1.6);
+			return 1.6;
+		});
 
 	function check(): void {
 		revealed = true;
@@ -168,8 +171,14 @@
 		</button>
 	{:else}
 		<button type="button" class="primary" onclick={onnext}>{m.action_next_question()}</button>
-		<button type="button" onclick={() => void play(answerMidis)}>{m.hear_the_answer()}</button>
-		{#if entered.size > 0}<button type="button" onclick={() => void play([...entered])}>
+		<button type="button" disabled={clip.playing} onclick={() => void play(answerMidis)}>
+			{m.hear_the_answer()}
+		</button>
+		{#if entered.size > 0}<button
+				type="button"
+				disabled={clip.playing}
+				onclick={() => void play([...entered])}
+			>
 				{m.hear_yours()}
 			</button>{/if}
 	{/if}

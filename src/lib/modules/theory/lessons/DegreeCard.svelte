@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ensureAudio, playArpeggio, playNotes } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { playArpeggio, playNotes } from '#lib/audio/engine.ts';
 	import { m } from '#lib/i18n.ts';
 	import { chordSymbol, formatSuffix } from '#lib/music/chords.ts';
 	import { noteName, type PitchClassName, toMidi } from '#lib/music/pitch.ts';
@@ -36,16 +37,17 @@
 	});
 	const voicingsQuery = $derived(`?mode=${study.mode}&root=${rootCode(parentRoot)}`);
 
-	async function hearScale(): Promise<void> {
-		await ensureAudio();
-		const midis = study.scale.map(toMidi);
-		playArpeggio([...midis, (midis[0] ?? 60) + 12], 0.28, 0.6);
-	}
-
-	async function hearChord(): Promise<void> {
-		await ensureAudio();
-		playNotes(study.seventh.map(toMidi), 2);
-	}
+	const clip = clipPlayer();
+	const hearScale = (): Promise<void> =>
+		clip.play(() => {
+			const midis = study.scale.map(toMidi);
+			return playArpeggio([...midis, (midis[0] ?? 60) + 12], 0.28, 0.6);
+		});
+	const hearChord = (): Promise<void> =>
+		clip.play(() => {
+			playNotes(study.seventh.map(toMidi), 2);
+			return 2;
+		});
 </script>
 
 <article class="degree" aria-labelledby="degree-{study.degree}">
@@ -88,8 +90,12 @@
 	</dl>
 
 	<div class="actions">
-		<button type="button" onclick={() => void hearScale()}>{m.hear_the_scale()}</button>
-		<button type="button" onclick={() => void hearChord()}>{m.lesson_hear_chord()}</button>
+		<button type="button" disabled={clip.playing} onclick={() => void hearScale()}>
+			{m.hear_the_scale()}
+		</button>
+		<button type="button" disabled={clip.playing} onclick={() => void hearChord()}>
+			{m.lesson_hear_chord()}
+		</button>
 		<!-- The path is resolved; resolve() cannot express the query string. -->
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 		<a href={resolve('/theory/lessons/[lesson]', { lesson: 'voicings' }) + voicingsQuery}>

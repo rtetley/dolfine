@@ -1,4 +1,4 @@
-import { ensureAudio, now, playNotes, stopAll } from '#lib/audio/engine.ts';
+import { now, playNotes } from '#lib/audio/engine.ts';
 import type { AnswerSound } from './answerSound';
 
 const GAP = 0.6;
@@ -33,14 +33,14 @@ function schedule(sound: AnswerSound, start: number): number {
 }
 
 /**
- * Plays the sounds one after another, with a short gap between them. Playing again starts over
- * rather than layering a second playback on the first.
+ * Schedules the sounds one after another, with a short gap between them, once audio is running
+ * (play them through a clip player). Returns how long they last, in seconds.
  */
-export async function playSounds(...sounds: (AnswerSound | null)[]): Promise<void> {
-	await ensureAudio();
-	stopAll();
-	let at = now() + 0.05;
+export function scheduleSounds(...sounds: (AnswerSound | null)[]): number {
+	const start = now() + 0.05;
+	let at = start;
 	for (const sound of sounds) {
 		if (sound) at += schedule(sound, at) + GAP;
 	}
+	return at - start;
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ensureAudio, playNotes, playSchedule } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { playNotes, playSchedule } from '#lib/audio/engine.ts';
 	import { m } from '#lib/i18n.ts';
 	import { chordSymbol } from '#lib/music/chords.ts';
 	import { ALL_ROOTS, noteName, pitchClassOf, toMidi } from '#lib/music/pitch.ts';
@@ -65,21 +66,22 @@
 		)
 	);
 
-	async function hear(index: number): Promise<void> {
-		await ensureAudio();
-		playNotes(voicings[index]?.pitches.map(toMidi) ?? [], 2);
-	}
-
-	async function hearAll(): Promise<void> {
-		await ensureAudio();
-		playSchedule(
-			voicings.map((voicing, i) => ({
-				midis: voicing.pitches.map(toMidi),
-				at: i * 1.7,
-				duration: 1.5
-			}))
+	const clip = clipPlayer();
+	const hear = (index: number): Promise<void> =>
+		clip.play(() => {
+			playNotes(voicings[index]?.pitches.map(toMidi) ?? [], 2);
+			return 2;
+		});
+	const hearAll = (): Promise<void> =>
+		clip.play(() =>
+			playSchedule(
+				voicings.map((voicing, i) => ({
+					midis: voicing.pitches.map(toMidi),
+					at: i * 1.7,
+					duration: 1.5
+				}))
+			)
 		);
-	}
 </script>
 
 <LessonIntro {paragraphs} />
@@ -119,7 +121,7 @@
 <section aria-labelledby="voicings-of">
 	<div class="heading-row">
 		<h2 id="voicings-of">{symbol}</h2>
-		<button type="button" class="primary" onclick={() => void hearAll()}>
+		<button type="button" class="primary" disabled={clip.playing} onclick={() => void hearAll()}>
 			{m.lesson_hear_all()}
 		</button>
 	</div>
@@ -140,6 +142,7 @@
 				<button
 					type="button"
 					aria-label="{m.lesson_hear_voicing()} · {VOICING_TEXT[voicing.kind].name()}"
+					disabled={clip.playing}
 					onclick={() => void hear(i)}
 				>
 					{m.lesson_hear_voicing()}
