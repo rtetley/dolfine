@@ -219,7 +219,7 @@
 	"name_mode_prompt": "Quel est ce mode, et quelle est sa gamme mère ?",
 	"scale_to_name_label": "Gamme à nommer",
 	"write_mode_prompt_start": "Écrivez",
-	"write_mode_prompt_end": "en montant à partir de {root}, puis nommez sa gamme mère.",
+	"write_mode_prompt_end": "en montant de {root} jusqu’à son octave, puis nommez sa gamme mère.",
 	"hear_the_scale": "Écouter la gamme",
 	"scale_right": "La gamme est juste.",
 	"scale_wrong": "Pas tout à fait. La gamme est :",

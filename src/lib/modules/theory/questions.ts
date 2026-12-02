@@ -259,15 +259,26 @@ export interface NoteCheck {
 	ok: boolean;
 }
 
+/** A scale's notes followed by its first note an octave higher. */
+export const withOctave = (notes: readonly Pitch[]): Pitch[] => {
+	const [first] = notes;
+	return first ? [...notes, { ...first, octave: first.octave + 1 }] : [];
+};
+
+/** A written mode is right when it climbs through its seven notes and ends on the octave. */
 export function checkWrittenScale(
 	question: ModeQuestion,
 	midis: readonly number[]
 ): { ok: boolean; notes: NoteCheck[] } {
 	const sorted = [...new Set(midis)].sort((a, b) => a - b);
-	const expected = question.notes.map(pitchClassOf);
+	const expected = withOctave(question.notes).map(pitchClassOf);
 	const notes = sorted.map((midi, i) => ({ midi, ok: mod(midi, 12) === expected[i] }));
-	const span = sorted.length > 0 ? (sorted.at(-1) as number) - sorted[0] : 0;
-	return { ok: notes.length === 7 && notes.every((n) => n.ok) && span < 12, notes };
+	const lowest = sorted[0];
+	const span = lowest === undefined ? 0 : (sorted.at(-1) ?? lowest) - lowest;
+	return {
+		ok: notes.length === expected.length && notes.every((n) => n.ok) && span === 12,
+		notes
+	};
 }
 
 export function chordPitchClasses(chord: ChordRef): number[] {
