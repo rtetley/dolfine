@@ -28,8 +28,8 @@ test.describe('a French browser', () => {
 		await expect(page.locator('.prompt strong')).toHaveText(
 			/^(Do|Ré|Mi|Fa|Sol|La|Si)[♯♭]? [a-zéèûô♭♯♮ ]+\d?$/
 		);
-		const root = page.getByRole('combobox', { name: 'Tonique' });
-		await expect(root.getByRole('option', { name: 'Do', exact: true })).toHaveCount(1);
+		const root = page.getByRole('group', { name: 'Tonique' });
+		await expect(root.getByRole('button', { name: 'Do', exact: true })).toHaveCount(1);
 	});
 
 	test('keeps an explicit naming choice over the language', async ({ page }) => {
@@ -37,8 +37,8 @@ test.describe('a French browser', () => {
 		await page.getByRole('combobox', { name: 'Noms des notes' }).selectOption('C D E');
 		await page.getByRole('navigation').getByRole('link', { name: 'Théorie musicale' }).click();
 		await startDrill(page, 1, 'Nommer le mode', 'Niveau');
-		const root = page.getByRole('combobox', { name: 'Tonique' });
-		await expect(root.getByRole('option', { name: 'C', exact: true })).toHaveCount(1);
+		const root = page.getByRole('group', { name: 'Tonique' });
+		await expect(root.getByRole('button', { name: 'C', exact: true })).toHaveCount(1);
 	});
 
 	test('runs a theory question with French feedback', async ({ page }) => {
@@ -48,7 +48,7 @@ test.describe('a French browser', () => {
 			page.getByText('Quel est ce mode, et quelle est sa gamme mère\u202f?')
 		).toBeVisible();
 		await page.locator('.choices button').first().click();
-		await page.getByRole('combobox', { name: 'Tonique' }).selectOption({ index: 1 });
+		await page.getByRole('group', { name: 'Tonique' }).getByRole('button').first().click();
 		await page.getByRole('button', { name: 'Vérifier' }).click();
 		await expect(page.getByText(/Gamme mère( juste)?\u00a0:/)).toBeVisible();
 	});
