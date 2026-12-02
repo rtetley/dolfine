@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { noteName, pitchClassOf } from '#lib/music/pitch.ts';
 	import { settings } from '#lib/state/settings.svelte.ts';
-	import { CIRCLE_OF_FIFTHS, circlePosition } from './circleOfFifths';
+	import { CIRCLE_OF_FIFTHS, hexagonEdges, hexagonPosition } from './circleOfFifths';
 
 	interface Props {
 		/** The chosen pitch class, or null. */
@@ -14,14 +14,24 @@
 
 	let { value, label, disabled = false, onchange }: Props = $props();
 
+	/** In percent of the box; the button diameter (13cqi) plus a small gap on each side. */
+	const RADIUS = 42;
+	const TRIM = 8;
+
 	const notes = CIRCLE_OF_FIFTHS.map((root, i) => ({
 		root,
 		pc: pitchClassOf(root),
-		at: circlePosition(i, CIRCLE_OF_FIFTHS.length)
+		at: hexagonPosition(i, RADIUS)
 	}));
+	const edges = hexagonEdges(RADIUS, TRIM);
 </script>
 
 <div class="circle" role="group" aria-label={label}>
+	<svg class="edges" viewBox="0 0 100 100" aria-hidden="true">
+		{#each edges as { from, to }, i (i)}
+			<line x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
+		{/each}
+	</svg>
 	{#each notes as { root, pc, at } (pc)}
 		<button
 			type="button"
@@ -40,24 +50,32 @@
 <style>
 	.circle {
 		position: relative;
-		width: 15rem;
-		max-width: 100%;
+		width: min(19rem, 100%);
 		aspect-ratio: 1;
-		border-radius: 50%;
-		background: radial-gradient(
-			circle,
-			transparent 0 52%,
-			var(--rule) 52% calc(52% + 1px),
-			transparent calc(52% + 1px)
-		);
+		container-type: inline-size;
+	}
+
+	.edges {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.edges line {
+		stroke: var(--rule);
+		stroke-width: 1;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
 	}
 
 	.note {
 		position: absolute;
 		display: grid;
 		place-items: center;
-		width: 2.75rem;
-		height: 2.75rem;
+		width: 13cqi;
+		height: 13cqi;
 		min-height: 0;
 		padding: 0;
 		border-radius: 50%;
