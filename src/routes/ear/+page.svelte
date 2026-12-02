@@ -30,6 +30,7 @@
 	} from '#lib/state/modulePrefs.svelte.ts';
 	import { onResume } from '#lib/state/resume.ts';
 	import { progress } from '#lib/state/progress.svelte.ts';
+	import { settings } from '#lib/state/settings.svelte.ts';
 
 	const stored = loadModulePrefs('ear', EAR_DEFAULTS);
 	const opened = openDrill(
@@ -51,7 +52,19 @@
 
 	const record = (correct: boolean): void => {
 		progress.record('ear', prefs.level, prefs.submodule, correct);
+		if (question) tellTutor(question, EAR_SUBMODULE_LABELS[prefs.submodule], correct);
 	};
+
+	// A trial (#66): the tutor's code loads only while the setting shows him.
+	function tellTutor(asked: EarQuestion, exercise: string, correct: boolean): void {
+		if (settings.value.tutor !== 'bach') return;
+		void Promise.all([
+			import('#lib/coach/coach.svelte.ts'),
+			import('#lib/modules/ear/coachItem.ts')
+		]).then(([{ coach }, { earItem }]) =>
+			coach.answer({ exercise, item: earItem(asked, settings.modeLanguage), correct })
+		);
+	}
 
 	function update(patch: Partial<EarPrefs>): void {
 		prefs = { ...prefs, ...patch };
@@ -160,6 +173,11 @@
 				onlevels={() => (question = null)}
 			/>
 		{/await}
+		{#if settings.value.tutor === 'bach'}
+			{#await import('#lib/coach/BachCoach.svelte') then { default: BachCoach }}
+				<BachCoach />
+			{/await}
+		{/if}
 		<RelatedLessons lessons={EAR_LESSONS[prefs.submodule]} />
 		{#key questionKey}
 			{#if question.kind === 'modes'}

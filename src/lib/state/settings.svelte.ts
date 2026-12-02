@@ -10,6 +10,8 @@ export type NoteNameChoice = NoteNameSystem | 'auto';
 export type ModeLanguageChoice = ModeLanguage | 'auto';
 /** `progress`: levels open as the student passes them; `open`: every level can be picked. */
 export type LevelLadder = 'progress' | 'open';
+/** The tutor shown beside exercises (a trial, #66). */
+export type Tutor = 'bach' | 'off';
 
 export interface AppSettings extends Record<string, unknown> {
 	noteNames: NoteNameChoice;
@@ -18,6 +20,7 @@ export interface AppSettings extends Record<string, unknown> {
 	theme: Theme;
 	dropCapColor: DropCapColor;
 	levelLadder: LevelLadder;
+	tutor: Tutor;
 }
 
 const DEFAULTS: AppSettings = {
@@ -26,7 +29,8 @@ const DEFAULTS: AppSettings = {
 	modeLanguage: 'auto',
 	theme: 'auto',
 	dropCapColor: 'red',
-	levelLadder: 'progress'
+	levelLadder: 'progress',
+	tutor: 'bach'
 };
 
 const LOCALE_NOTE_NAMES: Record<ModeLanguage, NoteNameSystem> = { en: 'letters', fr: 'solfege' };

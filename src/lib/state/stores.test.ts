@@ -34,7 +34,8 @@ describe('settings store', () => {
 			modeLanguage: 'auto',
 			theme: 'auto',
 			dropCapColor: 'red',
-			levelLadder: 'progress'
+			levelLadder: 'progress',
+			tutor: 'bach'
 		});
 	});
 

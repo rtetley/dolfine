@@ -7,7 +7,8 @@
 		type ModeLanguageChoice,
 		type NoteNameChoice,
 		settings,
-		type Theme
+		type Theme,
+		type Tutor
 	} from '#lib/state/settings.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -116,6 +117,16 @@
 			>
 				<option value="progress">{m.settings_level_ladder_progress()}</option>
 				<option value="open">{m.settings_level_ladder_open()}</option>
+			</select>
+		</label>
+		<label class="field">
+			<span class="label">{m.settings_tutor()}</span>
+			<select
+				value={settings.value.tutor}
+				onchange={(e) => settings.update({ tutor: e.currentTarget.value as Tutor })}
+			>
+				<option value="bach">{m.settings_tutor_bach()}</option>
+				<option value="off">{m.settings_tutor_off()}</option>
 			</select>
 		</label>
 	</div>
