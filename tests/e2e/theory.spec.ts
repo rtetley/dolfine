@@ -27,7 +27,8 @@ test.describe('music theory', () => {
 		await choices.getByRole('button').first().click();
 		const parent = page.getByRole('group', { name: 'Parent scale' }).getByRole('combobox');
 		await parent.nth(0).selectOption({ index: 1 });
-		await parent.nth(1).selectOption({ index: 1 });
+		// Level 1 only teaches the major scale: it is shown, not asked.
+		await expect(parent).toHaveCount(1);
 		await check.click();
 
 		await expect(page.getByText(/Parent scale(?: right)?:/)).toBeVisible();

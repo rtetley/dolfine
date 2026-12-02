@@ -1,6 +1,6 @@
 import { m } from '#lib/i18n.ts';
 import { type ChordRef, chordSymbol, chordTone, seventhChordTones } from '#lib/music/chords.ts';
-import { hasTensions, type Level, THEORY_LEVELS } from '#lib/music/levels.ts';
+import { hasTensions, introducedParents, type Level, THEORY_LEVELS } from '#lib/music/levels.ts';
 import { mod, type Pitch, type PitchClassName, pitchClassOf } from '#lib/music/pitch.ts';
 import {
 	buildProgression,
@@ -110,6 +110,8 @@ export interface ModeQuestion {
 	parentRoot: PitchClassName;
 	notes: Pitch[];
 	options: ModeId[];
+	/** The parent scales the student may answer with: those taught so far. */
+	parents: ParentScale[];
 }
 
 export interface ContextQuestion {
@@ -178,7 +180,8 @@ export function createQuestion(prefs: TheoryPrefs, seed: number): TheoryQuestion
 				modeRoot,
 				parentRoot,
 				notes: modeScale(mode, { ...modeRoot, octave: 4 }),
-				options: modeOptions(mode, pool, rng)
+				options: modeOptions(mode, pool, rng),
+				parents: introducedParents(prefs.level)
 			};
 		case 'mode-in-context': {
 			const kind = rng.pick<ProgressionKind>(level.progressions);

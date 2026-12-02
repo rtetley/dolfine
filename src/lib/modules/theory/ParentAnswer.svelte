@@ -1,18 +1,22 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
 	import { ALL_ROOTS, noteName, pitchClassOf } from '#lib/music/pitch.ts';
-	import { PARENT_NAMES, PARENT_SCALES, type ParentScale } from '#lib/music/scales.ts';
+	import { PARENT_NAMES, type ParentScale } from '#lib/music/scales.ts';
 	import { settings } from '#lib/state/settings.svelte.ts';
 	import type { ParentChoice } from './questions';
 
 	interface Props {
 		root: number | null;
 		parent: ParentScale | null;
+		/** The parent scales taught so far. With only one, it is shown rather than asked. */
+		parents: readonly ParentScale[];
 		disabled: boolean;
 		onchange: (value: ParentChoice) => void;
 	}
 
-	let { root, parent, disabled, onchange }: Props = $props();
+	let { root, parent, parents, disabled, onchange }: Props = $props();
+
+	const only = $derived(parents.length === 1 ? parents[0] : undefined);
 </script>
 
 <fieldset class="parent">
@@ -28,17 +32,21 @@
 			<option value={pitchClassOf(name)}>{noteName(name, settings.noteNames)}</option>
 		{/each}
 	</select>
-	<select
-		aria-label={m.parent_scale_select_label()}
-		value={parent ?? ''}
-		{disabled}
-		onchange={(e) => onchange({ root, parent: e.currentTarget.value as ParentScale })}
-	>
-		<option value="" disabled>{m.parent_scale_placeholder()}</option>
-		{#each PARENT_SCALES as scale (scale)}
-			<option value={scale}>{PARENT_NAMES[scale][settings.modeLanguage]}</option>
-		{/each}
-	</select>
+	{#if only}
+		<span class="only">{PARENT_NAMES[only][settings.modeLanguage]}</span>
+	{:else}
+		<select
+			aria-label={m.parent_scale_select_label()}
+			value={parent ?? ''}
+			{disabled}
+			onchange={(e) => onchange({ root, parent: e.currentTarget.value as ParentScale })}
+		>
+			<option value="" disabled>{m.parent_scale_placeholder()}</option>
+			{#each parents as scale (scale)}
+				<option value={scale}>{PARENT_NAMES[scale][settings.modeLanguage]}</option>
+			{/each}
+		</select>
+	{/if}
 </fieldset>
 
 <style>

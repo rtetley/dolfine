@@ -56,6 +56,15 @@ describe('theory questions', () => {
 		}
 	});
 
+	it('offers only the parent scales taught so far', () => {
+		const at = (level: 1 | 4 | 8) =>
+			(createQuestion({ ...THEORY_DEFAULTS, exercise: 'name-mode', level }, 3) as ModeQuestion)
+				.parents;
+		expect(at(1)).toEqual(['major']);
+		expect(at(4)).toEqual(['major', 'melodicMinor']);
+		expect(at(8)).toEqual(['major', 'melodicMinor', 'harmonicMinor']);
+	});
+
 	it('checks a written scale', () => {
 		const question = createQuestion(
 			{ ...THEORY_DEFAULTS, exercise: 'write-mode' },

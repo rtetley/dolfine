@@ -7,7 +7,6 @@ async function answerNameTheMode(page: Page): Promise<void> {
 	await page.locator('.choices button').first().click();
 	const parent = page.getByRole('group', { name: 'Parent scale' }).getByRole('combobox');
 	await parent.nth(0).selectOption({ index: 1 });
-	await parent.nth(1).selectOption({ index: 1 });
 	await page.getByRole('button', { name: 'Check' }).click();
 }
 

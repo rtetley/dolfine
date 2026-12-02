@@ -34,8 +34,11 @@
 
 	const rootLabel = $derived(noteName(question.rootName, settings.noteNames));
 	const expectedParent = $derived(parentRootOf(question.mode, question.rootName));
+	const chosenParent = $derived(
+		question.parents.length === 1 ? (question.parents[0] ?? null) : parent.parent
+	);
 	const parentOk = $derived(
-		parent.parent === modeInfo(question.mode).parent && parent.root === pitchClassOf(expectedParent)
+		chosenParent === modeInfo(question.mode).parent && parent.root === pitchClassOf(expectedParent)
 	);
 
 	const clip = clipPlayer();
@@ -75,6 +78,7 @@
 <ParentAnswer
 	root={parent.root}
 	parent={parent.parent}
+	parents={question.parents}
 	disabled={revealed}
 	onchange={(value: ParentChoice) => (parent = value)}
 />

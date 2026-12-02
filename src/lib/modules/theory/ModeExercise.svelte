@@ -42,13 +42,16 @@
 	const names = $derived(settings.noteNames);
 	const language = $derived(settings.modeLanguage);
 	const expectedParent = $derived(parentOf(question.mode, question.modeRoot));
+	const chosenParent = $derived(
+		question.parents.length === 1 ? (question.parents[0] ?? null) : parentAnswer.parent
+	);
 	const scaleCheck = $derived(
 		question.kind === 'write-mode' ? checkWrittenScale(question, [...written]) : null
 	);
 	const parentOk = $derived(
 		parentAnswer.root !== null &&
-			parentAnswer.parent !== null &&
-			checkParentAnswer(question, parentAnswer.parent, parentAnswer.root)
+			chosenParent !== null &&
+			checkParentAnswer(question, chosenParent, parentAnswer.root)
 	);
 	const marks = $derived(
 		new Map(
@@ -59,7 +62,7 @@
 	);
 	const ready = $derived(
 		parentAnswer.root !== null &&
-			parentAnswer.parent !== null &&
+			chosenParent !== null &&
 			(question.kind === 'write-mode' ? written.size > 0 : mode !== null)
 	);
 
@@ -117,6 +120,7 @@
 <ParentAnswer
 	root={parentAnswer.root}
 	parent={parentAnswer.parent}
+	parents={question.parents}
 	disabled={revealed}
 	onchange={(value: ParentChoice) => (parentAnswer = value)}
 />
