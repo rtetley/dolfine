@@ -25,7 +25,7 @@ test.describe('settings', () => {
 			.getByRole('link', { name: 'Music theory' })
 			.click();
 		await startDrill(page, 1, 'Name the mode');
-		const roots = page.getByRole('group', { name: 'Parent scale' }).getByRole('combobox').first();
-		await expect(roots.getByRole('option', { name: 'Do', exact: true })).toHaveCount(1);
+		const roots = page.getByRole('group', { name: 'Root' });
+		await expect(roots.getByRole('button', { name: 'Do', exact: true })).toHaveCount(1);
 	});
 });
