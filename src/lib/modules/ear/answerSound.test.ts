@@ -68,7 +68,7 @@ describe('answerSound', () => {
 				{ ...EAR_DEFAULTS, level: NAMED_ROOT_UNTIL, submodule: 'modes' },
 				seed
 			);
-			const hard = createEarQuestion({ ...EAR_DEFAULTS, level: 5, submodule: 'modes' }, seed);
+			const hard = createEarQuestion({ ...EAR_DEFAULTS, level: 8, submodule: 'modes' }, seed);
 			if (easy.kind !== 'modes' || hard.kind !== 'modes') throw new Error('expected modes');
 			expect(easy.cue).toBe('named');
 			expect(questionSound(easy)).not.toHaveProperty('reference');

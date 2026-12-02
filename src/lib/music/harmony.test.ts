@@ -19,7 +19,11 @@ describe('modes', () => {
 
 	it('finds the chord on each degree of C, matching the PRD table', () => {
 		const symbols = MODES.map((mode) =>
-			chordSymbol({ root: degreeRoot(mode.parent, mode.degree, C), mode: mode.id })
+			chordSymbol({
+				root: degreeRoot(mode.parent, mode.degree, C),
+				mode: mode.id,
+				tensions: true
+			})
 		);
 		expect(symbols).toEqual([
 			'CΔ7',

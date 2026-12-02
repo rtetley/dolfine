@@ -1,6 +1,12 @@
-import { type ChordRef, chordTone, type ToneToken } from './chords';
+import {
+	type ChordFlavour,
+	type ChordRef,
+	chordTone,
+	type ToneToken,
+	toneInterval
+} from './chords';
 import { type Pitch, placeAbove, placeAtOrAbove, toMidi } from './pitch';
-import type { ModeId } from './scales';
+import { type ModeId, modeInfo } from './scales';
 
 export type VoicingType = 'A' | 'B';
 
@@ -25,44 +31,84 @@ const STANDARD: Record<VoicingType, Omit<VoicingSpec, 'alternative'>> = {
 	B: { lh: [1, 3, 7], rh: [9, 5] }
 };
 
-const SUS: Record<VoicingType, Omit<VoicingSpec, 'alternative'>> = {
+type Shape = Record<VoicingType, Omit<VoicingSpec, 'alternative'>>;
+
+const SUS: Shape = {
 	A: { lh: [1, 7], rh: [4, 5, 9] },
 	B: { lh: [1, 4, 7], rh: [9, 5] }
 };
 
-const ELEVENTH: Record<VoicingType, Omit<VoicingSpec, 'alternative'>> = {
+/** A suspended chord without its ninth: the fourth or the seventh doubled. */
+const PLAIN_SUS: Shape = {
+	A: { lh: [1, 7], rh: [4, 5, 7] },
+	B: { lh: [1, 4, 7], rh: [4, 5] }
+};
+
+/** The seventh (type A) or the third (type B) doubled in place of a ninth that would clash. */
+const DOUBLED: Shape = {
+	A: { lh: [1, 7], rh: [3, 5, 7] },
+	B: { lh: [1, 3, 7], rh: [3, 5] }
+};
+
+const ELEVENTH: Shape = {
 	A: { lh: [1, 7], rh: [3, 5, 11] },
 	B: { lh: [1, 3, 7], rh: [5, 11] }
 };
 
-const ALTERED: Record<VoicingType, Omit<VoicingSpec, 'alternative'>> = {
+/** The ♯11 a chord's symbol names, over the ninth, in place of the fifth. */
+const SHARP_ELEVEN: Shape = {
+	A: { lh: [1, 7], rh: [3, 9, 11] },
+	B: { lh: [1, 3, 7], rh: [9, 11] }
+};
+
+/** The ♭13 a chord's symbol names, over the ninth, in place of the fifth. */
+const FLAT_THIRTEEN: Shape = {
+	A: { lh: [1, 7], rh: [3, 9, 13] },
+	B: { lh: [1, 3, 7], rh: [9, 13] }
+};
+
+const ALTERED: Shape = {
 	A: { lh: [1, 7], rh: [3, 13, 'sharp9'] },
 	B: { lh: [1, 3, 7], rh: ['sharp9', 13] }
 };
 
-const DIMINISHED: Record<VoicingType, Omit<VoicingSpec, 'alternative'>> = {
+const DIMINISHED: Shape = {
 	A: { lh: [1, 7], rh: [3, 5, 1] },
 	B: { lh: [1, 3, 7], rh: [1, 5] }
 };
 
-const ALTERNATIVES: Partial<Record<ModeId, Record<VoicingType, Omit<VoicingSpec, 'alternative'>>>> =
-	{
-		'major:3': SUS,
-		'melodicMinor:2': SUS,
-		'major:7': ELEVENTH,
-		'harmonicMinor:2': ELEVENTH,
-		'melodicMinor:7': ALTERED,
-		'harmonicMinor:7': DIMINISHED
-	};
+/** Voicings that carry the tensions in each mode's full chord symbol (from Level 7). */
+const WITH_TENSIONS: Partial<Record<ModeId, Shape>> = {
+	'major:3': DOUBLED,
+	'major:4': SHARP_ELEVEN,
+	'major:7': ELEVENTH,
+	'melodicMinor:2': SUS,
+	'melodicMinor:4': SHARP_ELEVEN,
+	'melodicMinor:5': FLAT_THIRTEEN,
+	'melodicMinor:7': ALTERED,
+	'harmonicMinor:2': ELEVENTH,
+	'harmonicMinor:4': SHARP_ELEVEN,
+	'harmonicMinor:5': FLAT_THIRTEEN,
+	'harmonicMinor:7': DIMINISHED
+};
 
-export function voicingSpec(mode: ModeId, type: VoicingType): VoicingSpec {
-	const alternative = ALTERNATIVES[mode];
-	return alternative
-		? { ...alternative[type], alternative: true }
-		: { ...STANDARD[type], alternative: false };
+/**
+ * Plain seventh chords take the standard voicings while their ninth is a major ninth. Where it
+ * would clash (♭9, ♯9) or the chord is diminished or half-diminished, the third or the seventh
+ * is doubled instead.
+ */
+function plainShape(mode: ModeId): Shape {
+	if (mode === 'melodicMinor:7') return ALTERED;
+	if (mode === 'melodicMinor:2') return PLAIN_SUS;
+	const suffix = modeInfo(mode).seventhSuffix;
+	if (suffix.startsWith('ø') || suffix.startsWith('°')) return DOUBLED;
+	return toneInterval(mode, 9).semitones === 14 ? STANDARD : DOUBLED;
 }
 
-export const hasAlternativeVoicing = (mode: ModeId): boolean => mode in ALTERNATIVES;
+export function voicingSpec(chord: ChordFlavour, type: VoicingType): VoicingSpec {
+	const shape = chord.tensions ? (WITH_TENSIONS[chord.mode] ?? STANDARD) : plainShape(chord.mode);
+	return { ...shape[type], alternative: shape !== STANDARD };
+}
 
 export const LIMITS = {
 	rhTop: 81,
@@ -99,7 +145,7 @@ export function lowIntervalViolations(midis: readonly number[]): number[] {
 }
 
 export function realizeVoicing(chord: ChordRef, type: VoicingType, rootMidiFloor: number): Voicing {
-	const spec = voicingSpec(chord.mode, type);
+	const spec = voicingSpec(chord, type);
 	const root = placeAtOrAbove(chord.root, rootMidiFloor);
 	const lh: Pitch[] = [root];
 	let previous = toMidi(root);
