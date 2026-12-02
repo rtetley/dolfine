@@ -300,7 +300,9 @@
 	"your_answer_label": "Your answer",
 	"name_it_placeholder": "Name it…",
 	"yours_then_real": "Yours, then the right one",
-	"mode_listening_prompt": "A drone on the root, then the scale. Which mode is it, and what is its parent scale?",
+	"mode_listening_prompt_named": "The root is {root}: you hear a drone on it, then the scale. Which mode is it, and what is its parent scale?",
+	"mode_listening_prompt_reference": "First an A for reference, then a drone on the root, then the scale. Find the root by its distance from the A, then name the mode and its parent scale.",
+	"mode_root_reveal": "The root was {root}.",
 	"parent_scale_reveal": "Parent scale: {name}",
 	"progression_prompt": "The tonic chord sounds first, then a {count}-chord progression.",
 	"progression_ask_degrees": "Name the degree of each chord.",
@@ -355,7 +357,7 @@
 	"guide_theory_voice_leading_title": "Tight voice leading",
 	"guide_theory_voice_leading_p1": "Only the bass follows the roots. Every other voice holds its note when the next chord shares it, and otherwise moves by a second at most. Keep the right hand at or below A5 and respect the low interval limits so nothing turns to mud.",
 	"guide_ear_intro_title": "Hearing what you know",
-	"guide_ear_intro_p1": "Every question starts with a reference: the root for chords and voicings, a drone for modes, the tonic chord for progressions. Name what you hear relative to it.",
+	"guide_ear_intro_p1": "Every question starts with a reference: the root for chords and voicings, a drone for modes, the tonic chord for progressions. Name what you hear relative to it. For modes, the root is written down up to Level 4; from Level 5 an A sounds first, and you find the root by its distance from the A.",
 	"guide_ear_intro_p2": "Replay as often as you need, arpeggiate when a chord is dense, and after each answer listen to your guess and the real thing back to back.",
 	"notes_selected": [
 		{

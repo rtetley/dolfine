@@ -8,7 +8,9 @@ import {
 	EAR_DEFAULTS,
 	EAR_SUBMODULES,
 	type IntervalQuestion,
-	type ModeEarQuestion
+	type ModeEarQuestion,
+	NAMED_ROOT_UNTIL,
+	REFERENCE_A
 } from './questions';
 
 const interval = (notes: [number, number], harmonic = false): IntervalQuestion => ({
@@ -46,6 +48,8 @@ describe('answerSound', () => {
 		const question: ModeEarQuestion = {
 			kind: 'modes',
 			root: 62,
+			rootName: { letter: 'D', accidental: 0 },
+			cue: 'named',
 			scale: [62, 64, 65, 67, 69, 71, 72, 74],
 			mode: 'major:2',
 			options: []
@@ -56,6 +60,22 @@ describe('answerSound', () => {
 			root: 62,
 			scale: [62, 63, 65, 67, 69, 70, 72, 74]
 		});
+	});
+
+	it('writes the root down at first, then gives an A to find it from', () => {
+		for (let seed = 0; seed < 10; seed++) {
+			const easy = createEarQuestion(
+				{ ...EAR_DEFAULTS, level: NAMED_ROOT_UNTIL, submodule: 'modes' },
+				seed
+			);
+			const hard = createEarQuestion({ ...EAR_DEFAULTS, level: 5, submodule: 'modes' }, seed);
+			if (easy.kind !== 'modes' || hard.kind !== 'modes') throw new Error('expected modes');
+			expect(easy.cue).toBe('named');
+			expect(questionSound(easy)).not.toHaveProperty('reference');
+			expect(hard.cue).toBe('reference');
+			expect(questionSound(hard)).toMatchObject({ reference: REFERENCE_A });
+			expect(answerSound(hard, hard.options[0])).toMatchObject({ reference: REFERENCE_A });
+		}
 	});
 
 	it('voices the same chord in the other voicing type', () => {

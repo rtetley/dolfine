@@ -300,7 +300,9 @@
 	"your_answer_label": "Votre réponse",
 	"name_it_placeholder": "Nommez-le…",
 	"yours_then_real": "La vôtre, puis la bonne",
-	"mode_listening_prompt": "Une pédale sur la fondamentale, puis la gamme. Quel est ce mode, et quelle est sa gamme mère ?",
+	"mode_listening_prompt_named": "La fondamentale est {root} : vous entendez une pédale dessus, puis la gamme. Quel est ce mode, et quelle est sa gamme mère ?",
+	"mode_listening_prompt_reference": "D’abord un la de référence, puis une pédale sur la fondamentale, puis la gamme. Trouvez la fondamentale par son écart avec le la, puis nommez le mode et sa gamme mère.",
+	"mode_root_reveal": "La fondamentale était {root}.",
 	"parent_scale_reveal": "Gamme mère : {name}",
 	"progression_prompt": "L’accord de tonique sonne d’abord, puis une progression de {count} accords.",
 	"progression_ask_degrees": "Nommez le degré de chaque accord.",
@@ -355,7 +357,7 @@
 	"guide_theory_voice_leading_title": "Une conduite des voix serrée",
 	"guide_theory_voice_leading_p1": "Seule la basse suit les fondamentales. Toutes les autres voix tiennent leur note quand l’accord suivant la partage, et sinon bougent d’une seconde au plus. Gardez la main droite au la4 ou en dessous et respectez les limites graves des intervalles pour que rien ne devienne confus.",
 	"guide_ear_intro_title": "Entendre ce que vous savez",
-	"guide_ear_intro_p1": "Chaque question commence par une référence : la fondamentale pour les accords et les voicings, une pédale pour les modes, l’accord de tonique pour les progressions. Nommez ce que vous entendez par rapport à elle.",
+	"guide_ear_intro_p1": "Chaque question commence par une référence : la fondamentale pour les accords et les voicings, une pédale pour les modes, l’accord de tonique pour les progressions. Nommez ce que vous entendez par rapport à elle. Pour les modes, la fondamentale est écrite jusqu’au niveau 4 ; à partir du niveau 5, un la sonne d’abord, et vous trouvez la fondamentale par son écart avec le la.",
 	"guide_ear_intro_p2": "Réécoutez autant que nécessaire, arpégez quand un accord est dense, et après chaque réponse écoutez votre proposition puis la bonne réponse l’une après l’autre.",
 	"notes_selected": [
 		{

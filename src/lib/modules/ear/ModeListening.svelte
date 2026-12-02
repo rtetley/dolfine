@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
 	import { onMount } from 'svelte';
-	import { fromMidi, noteName, pitchClassOf } from '#lib/music/pitch.ts';
+	import { noteName, pitchClassOf } from '#lib/music/pitch.ts';
 	import {
 		type ModeId,
 		modeInfo,
@@ -31,8 +31,8 @@
 	let parent = $state<ParentChoice>({ root: null, parent: null });
 	let revealed = $state(false);
 
-	const rootName = $derived(fromMidi(question.root, true));
-	const expectedParent = $derived(parentRootOf(question.mode, rootName));
+	const rootLabel = $derived(noteName(question.rootName, settings.noteNames));
+	const expectedParent = $derived(parentRootOf(question.mode, question.rootName));
 	const parentOk = $derived(
 		parent.parent === modeInfo(question.mode).parent && parent.root === pitchClassOf(expectedParent)
 	);
@@ -49,7 +49,11 @@
 	}
 </script>
 
-<p class="prompt">{m.mode_listening_prompt()}</p>
+<p class="prompt">
+	{question.cue === 'named'
+		? m.mode_listening_prompt_named({ root: rootLabel })
+		: m.mode_listening_prompt_reference()}
+</p>
 <div class="actions">
 	<button type="button" onclick={() => void play()}>{m.action_replay()}</button>
 </div>
@@ -91,6 +95,7 @@
 </div>
 
 {#if revealed}
+	{#if question.cue === 'reference'}<p>{m.mode_root_reveal({ root: rootLabel })}</p>{/if}
 	<p class={parentOk ? 'good' : 'bad'}>
 		{m.parent_scale_reveal({
 			name: `${noteName(expectedParent, settings.noteNames)} ${PARENT_NAMES[modeInfo(question.mode).parent][settings.modeLanguage]}`

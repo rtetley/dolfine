@@ -1,12 +1,19 @@
 import { earChordById, voiceEarChord } from '#lib/music/earChords.ts';
 import { type ModeId, modeSemitones } from '#lib/music/scales.ts';
 import { defaultVoicing } from '#lib/music/voicings.ts';
-import type { EarQuestion } from './questions';
+import { type EarQuestion, type ModeEarQuestion, REFERENCE_A } from './questions';
 
 export type AnswerSound =
 	| { kind: 'interval'; notes: [number, number]; harmonic: boolean }
 	| { kind: 'chord'; root: number; midis: number[] }
-	| { kind: 'scale'; root: number; scale: number[] };
+	| { kind: 'scale'; root: number; scale: number[]; reference?: number };
+
+const scaleSound = (question: ModeEarQuestion, scale: number[]): AnswerSound => ({
+	kind: 'scale',
+	root: question.root,
+	scale,
+	...(question.cue === 'reference' ? { reference: REFERENCE_A } : {})
+});
 
 /** What a question sounds like. */
 export function questionSound(question: EarQuestion): AnswerSound | null {
@@ -17,7 +24,7 @@ export function questionSound(question: EarQuestion): AnswerSound | null {
 		case 'voicings':
 			return { kind: 'chord', root: question.root, midis: question.midis };
 		case 'modes':
-			return { kind: 'scale', root: question.root, scale: question.scale };
+			return scaleSound(question, question.scale);
 		case 'progressions':
 			return null;
 	}
@@ -61,11 +68,7 @@ export function answerSound(question: EarQuestion, answer: string): AnswerSound 
 		}
 		case 'modes': {
 			const semitones = modeSemitones(answer as ModeId);
-			return {
-				kind: 'scale',
-				root: question.root,
-				scale: [...semitones.map((s) => question.root + s), question.root + 12]
-			};
+			return scaleSound(question, [...semitones.map((s) => question.root + s), question.root + 12]);
 		}
 		case 'progressions':
 			return null;
