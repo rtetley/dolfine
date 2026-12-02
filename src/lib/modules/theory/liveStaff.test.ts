@@ -13,7 +13,8 @@ const eDorianFlat2 = {
 	modeRoot: D,
 	parentRoot: { letter: 'C', accidental: 0 },
 	notes: modeScale('melodicMinor:2', { ...D, octave: 4 }),
-	options: []
+	options: [],
+	parents: ['major', 'melodicMinor']
 } satisfies ModeQuestion;
 
 const bar = (score: ReturnType<typeof writtenScaleScore>) => score.parts[0].measures[0];

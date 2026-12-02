@@ -52,7 +52,8 @@ describe('answerSound', () => {
 			cue: 'named',
 			scale: [62, 64, 65, 67, 69, 71, 72, 74],
 			mode: 'major:2',
-			options: []
+			options: [],
+			parents: ['major']
 		};
 		expect(answerSound(question, 'major:2')).toEqual(questionSound(question));
 		expect(answerSound(question, 'major:3')).toEqual({
