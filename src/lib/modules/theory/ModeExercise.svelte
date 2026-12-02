@@ -108,6 +108,7 @@
 		marked={marks}
 		disabled={revealed}
 		maxNotes={8}
+		arpeggiate
 	/>
 {/if}
 
