@@ -43,14 +43,18 @@ export const EAR_CHORDS: readonly EarChordQuality[] = [
 
 const ids = (...list: string[]): string[] => list;
 
+/**
+ * The chords heard at each difficulty. Melodic minor's -Δ7 and Δ7(♯5) wait for its lesson
+ * (difficulty 5) and named tensions for `TENSIONS_FROM` (difficulty 7).
+ */
 const LADDER: Record<Level, string[]> = {
 	1: ids('maj7', 'm7', 'dom7', 'm7b5'),
 	2: ids('maj7', 'm7', 'dom7', 'm7b5', 'dim7'),
-	3: ids('maj7', 'm7', 'dom7', 'm7b5', 'dim7', 'mMaj7', '7sus4', 'maj7s5'),
-	4: ids('maj7', 'm7', 'dom7', 'mMaj7', '7sus4', 'maj9', 'm9', 'dom9'),
-	5: ids('maj9', 'm9', 'dom9', 'maj7s11', 'm11', 'dom13', 'dom7s11'),
-	6: ids('maj7s11', 'm11', 'dom13', 'dom7s11', 'dom7b9', 'dom7b13'),
-	7: ids('dom7b9', 'dom7b13', 'alt', 'dom7b9b13', 'sus4b9', 'maj7s9', 'm7s11'),
+	3: ids('maj7', 'm7', 'dom7', 'm7b5', 'dim7', '7sus4'),
+	4: ids('maj7', 'm7', 'dom7', '7sus4', 'maj9', 'm9', 'dom9'),
+	5: ids('maj7', 'm7', 'dom7', 'm7b5', 'mMaj7', '7sus4', 'maj7s5'),
+	6: ids('mMaj7', 'maj7s5', '7sus4', 'maj9', 'm9', 'dom9'),
+	7: ids('maj7s11', 'dom7s11', 'dom7b13', 'm11', 'dom13', 'dom7b9', 'alt'),
 	8: ids('alt', 'dom7b9b13', 'sus4b9', 'maj7s9', 'm7s11', 'mMaj7', 'maj7s5'),
 	9: ids('alt', 'dom13', 'dom7s11', 'us-d-over-c7', 'us-eb-over-c7', 'quartal'),
 	10: ids('alt', 'dom7b9b13', 'sus4b9', 'us-d-over-c7', 'us-eb-over-c7', 'quartal', 'maj7s9')

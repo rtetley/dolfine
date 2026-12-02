@@ -102,17 +102,23 @@ export const THEORY_LEVELS: Record<Level, TheoryLevel> = {
 	10: theoryLevel(['major', 'melodicMinor', 'harmonicMinor'], 7, 'naming', ALL_PROGRESSIONS, 4)
 };
 
+export const EAR_MELODIC_MINOR_FROM: Level = 5;
+export const EAR_HARMONIC_MINOR_FROM: Level = 8;
+
 export interface EarScaleLevel {
 	parents: ParentScale[];
 	progressions: ProgressionKind[];
 }
 
-/** The parent scales and progressions heard at each ear-training difficulty. */
+/**
+ * The parent scales and progressions heard at each ear-training difficulty. Each scale joins
+ * at the difficulty of the ear level whose lesson introduces it.
+ */
 export function earScaleLevel(level: Level): EarScaleLevel {
 	const parents: ParentScale[] =
-		level <= 2
+		level < EAR_MELODIC_MINOR_FROM
 			? ['major']
-			: level <= 4
+			: level < EAR_HARMONIC_MINOR_FROM
 				? ['major', 'melodicMinor']
 				: ['major', 'melodicMinor', 'harmonicMinor'];
 	const progressions =

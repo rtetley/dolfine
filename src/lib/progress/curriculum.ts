@@ -80,17 +80,17 @@ export const EAR_CURRICULUM: Curriculum<EarSubmodule> = {
 		['modes', 2],
 		['voicings', 3]
 	]),
-	5: stage(5, 'melodic-minor', [['modes', 3], ['chords', 4], 'intervals']),
+	5: stage(5, 'melodic-minor', ['modes', 'chords', 'intervals']),
 	6: stage(6, 'voicings', [
-		['voicings', 4],
+		['voicings', 6],
 		['progressions', 4],
-		['chords', 5]
+		['chords', 6]
 	]),
-	7: stage(7, undefined, [['modes', 4], ['voicings', 6], ['chords', 6], 'intervals']),
+	7: stage(7, undefined, ['modes', 'voicings', 'chords', 'intervals']),
 	8: stage(8, 'harmonic-minor', [
-		['modes', 6],
-		['progressions', 6],
-		['chords', 7]
+		['modes', 8],
+		['progressions', 8],
+		['chords', 8]
 	]),
 	9: stage(9, 'voicings', [['voicings', 8], ['progressions', 8], ['chords', 8], 'intervals']),
 	10: stage(10, undefined, ['modes', 'voicings', 'progressions', 'chords', 'intervals'])

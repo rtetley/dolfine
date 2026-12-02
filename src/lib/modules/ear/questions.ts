@@ -104,7 +104,7 @@ export type ModeRootCue = 'named' | 'reference';
 export const REFERENCE_A = 69;
 
 /** Up to this level the root is written down; above it, the student hears an A first. */
-export const NAMED_ROOT_UNTIL: Level = 4;
+export const NAMED_ROOT_UNTIL: Level = 7;
 
 export interface ModeEarQuestion {
 	kind: 'modes';
