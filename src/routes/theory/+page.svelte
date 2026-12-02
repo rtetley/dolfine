@@ -30,6 +30,7 @@
 	} from '#lib/state/modulePrefs.svelte.ts';
 	import { onResume } from '#lib/state/resume.ts';
 	import { progress } from '#lib/state/progress.svelte.ts';
+	import { settings } from '#lib/state/settings.svelte.ts';
 
 	const stored = loadModulePrefs('theory', THEORY_DEFAULTS);
 	let prefs = $state<TheoryPrefs>({
@@ -49,7 +50,19 @@
 
 	const record = (correct: boolean): void => {
 		progress.record('theory', prefs.level, prefs.exercise, correct);
+		if (question) tellTutor(question, THEORY_EXERCISE_LABELS[prefs.exercise], correct);
 	};
+
+	// A trial (#66): the tutor's code loads only while the setting shows him.
+	function tellTutor(asked: TheoryQuestion, exercise: string, correct: boolean): void {
+		if (settings.value.tutor !== 'bach') return;
+		void Promise.all([
+			import('#lib/coach/coach.svelte.ts'),
+			import('#lib/modules/theory/coachItem.ts')
+		]).then(([{ coach }, { theoryItem }]) =>
+			coach.answer({ exercise, item: theoryItem(asked, settings.modeLanguage), correct })
+		);
+	}
 
 	function update(patch: Partial<TheoryPrefs>): void {
 		prefs = { ...prefs, ...patch };
@@ -175,6 +188,11 @@
 				onlevels={() => (question = null)}
 			/>
 		{/await}
+		{#if settings.value.tutor === 'bach'}
+			{#await import('#lib/coach/BachCoach.svelte') then { default: BachCoach }}
+				<BachCoach />
+			{/await}
+		{/if}
 		{#key questionKey}
 			{#if question.kind === 'name-mode' || question.kind === 'write-mode'}
 				<ModeExercise {question} {format} onnext={next} onresult={record} />
