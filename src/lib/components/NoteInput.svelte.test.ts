@@ -42,7 +42,7 @@ describe('NoteInput', () => {
 		const selected = new SvelteSet([67, 60]);
 		const screen = await render(NoteInput, { selected, low: 60, high: 72 });
 		await screen.getByRole('button', { name: 'Hear it' }).click();
-		await vi.waitFor(() => expect(playNotes).toHaveBeenCalledWith([60, 67]));
+		await vi.waitFor(() => expect(playNotes).toHaveBeenCalledWith([60, 67], 1.6));
 		await screen.getByRole('button', { name: 'Clear' }).click();
 		await expect.element(screen.getByText('0 notes selected')).toBeVisible();
 		await expect.element(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
