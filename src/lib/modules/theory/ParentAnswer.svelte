@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
-	import { ALL_ROOTS, noteName, pitchClassOf } from '#lib/music/pitch.ts';
+	import CircleOfFifths from '#lib/components/CircleOfFifths.svelte';
 	import { PARENT_NAMES, type ParentScale } from '#lib/music/scales.ts';
 	import { settings } from '#lib/state/settings.svelte.ts';
 	import type { ParentChoice } from './questions';
@@ -21,32 +21,28 @@
 
 <fieldset class="parent">
 	<legend class="label">{m.parent_scale_label()}</legend>
-	<select
-		aria-label={m.parent_root_label()}
-		value={root ?? ''}
+	<CircleOfFifths
+		value={root}
+		label={m.parent_root_label()}
 		{disabled}
-		onchange={(e) => onchange({ root: Number(e.currentTarget.value), parent })}
-	>
-		<option value="" disabled>{m.parent_root_placeholder()}</option>
-		{#each ALL_ROOTS as name (pitchClassOf(name))}
-			<option value={pitchClassOf(name)}>{noteName(name, settings.noteNames)}</option>
-		{/each}
-	</select>
-	{#if only}
-		<span class="only">{PARENT_NAMES[only][settings.modeLanguage]}</span>
-	{:else}
-		<select
-			aria-label={m.parent_scale_select_label()}
-			value={parent ?? ''}
-			{disabled}
-			onchange={(e) => onchange({ root, parent: e.currentTarget.value as ParentScale })}
-		>
-			<option value="" disabled>{m.parent_scale_placeholder()}</option>
+		onchange={(value: number | null) => onchange({ root: value, parent })}
+	/>
+	<div class="scales" role="group" aria-label={m.parent_scale_select_label()}>
+		{#if only}
+			<span class="only">{PARENT_NAMES[only][settings.modeLanguage]}</span>
+		{:else}
 			{#each parents as scale (scale)}
-				<option value={scale}>{PARENT_NAMES[scale][settings.modeLanguage]}</option>
+				<button
+					type="button"
+					aria-pressed={parent === scale}
+					{disabled}
+					onclick={() => onchange({ root, parent: parent === scale ? null : scale })}
+				>
+					{PARENT_NAMES[scale][settings.modeLanguage]}
+				</button>
 			{/each}
-		</select>
-	{/if}
+		{/if}
+	</div>
 </fieldset>
 
 <style>
@@ -62,5 +58,25 @@
 
 	legend {
 		margin-bottom: var(--space-1);
+	}
+
+	.parent {
+		gap: var(--space-4);
+	}
+
+	.scales {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+
+	.scales button[aria-pressed='true'] {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--paper);
+	}
+
+	.only {
+		font-style: italic;
 	}
 </style>
