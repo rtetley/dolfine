@@ -3,7 +3,6 @@
 	import ModuleIntro from '#lib/components/ModuleIntro.svelte';
 	import RelatedLessons from '#lib/components/RelatedLessons.svelte';
 	import { EAR_LESSONS } from '#lib/content/relatedLessons.ts';
-	import ProgressNotice from '#lib/components/ProgressNotice.svelte';
 	import ProgressPanel from '#lib/components/ProgressPanel.svelte';
 	import StageMap from '#lib/components/StageMap.svelte';
 	import { m } from '#lib/i18n.ts';
@@ -82,6 +81,15 @@
 		update({ level: drill.level, submodule: drill.exercise });
 	}
 
+	// The exercise view's progress loads after the page, which opens on the level map.
+	const loadProgress = async () => {
+		const [bar, notice] = await Promise.all([
+			import('#lib/components/ExerciseProgress.svelte'),
+			import('#lib/components/ProgressNotice.svelte')
+		]);
+		return { ExerciseProgress: bar.default, ProgressNotice: notice.default };
+	};
+
 	// Opened from Continue on the dashboard: go straight back to an exercise.
 	onResume(() => next());
 </script>
@@ -140,6 +148,17 @@
 		<p class="label">
 			{m.level_heading({ level: prefs.level, detail: EAR_SUBMODULE_LABELS[prefs.submodule] })}
 		</p>
+		{#await loadProgress() then { ExerciseProgress }}
+			<ExerciseProgress
+				track="ear"
+				level={prefs.level}
+				exercise={prefs.submodule}
+				label={EAR_SUBMODULE_LABELS[prefs.submodule]}
+				labels={EAR_SUBMODULE_LABELS}
+				onexercise={(next: EarSubmodule) => pick(prefs.level, next)}
+				onlevels={() => (question = null)}
+			/>
+		{/await}
 		<RelatedLessons lessons={EAR_LESSONS[prefs.submodule]} />
 		{#key questionKey}
 			{#if question.kind === 'modes'}
@@ -150,13 +169,13 @@
 				<SoundQuestion {question} {format} onnext={next} onresult={record} />
 			{/if}
 		{/key}
-		<ProgressNotice
-			track="ear"
-			level={prefs.level}
-			exercise={prefs.submodule}
-			label={EAR_SUBMODULE_LABELS[prefs.submodule]}
-			onlevel={(level: Level) => pick(level, EAR_CURRICULUM[level].drills[0].exercise)}
-		/>
+		{#await loadProgress() then { ProgressNotice }}
+			<ProgressNotice
+				track="ear"
+				level={prefs.level}
+				onlevel={(level: Level) => pick(level, EAR_CURRICULUM[level].drills[0].exercise)}
+			/>
+		{/await}
 		<div class="actions">
 			<button type="button" onclick={() => (question = null)}>{m.action_back_to_levels()}</button>
 		</div>

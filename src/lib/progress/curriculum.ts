@@ -176,3 +176,19 @@ export function openDrill<E extends string>(
 	const drill = findDrill(curriculum, level, saved.exercise) ?? curriculum[level].drills[0];
 	return { level, exercise: drill.exercise };
 }
+
+/**
+ * Where to go once an exercise has its grade: the next exercise of the level still to pass,
+ * after this one in the level's order, or null when every exercise of the level is passed.
+ */
+export function nextExercise(
+	module: GradedModule,
+	level: Level,
+	exercise: string,
+	passed: (exercise: string) => boolean
+): string | null {
+	const drills = exercisesAt(module, level);
+	const from = drills.indexOf(exercise);
+	const order = [...drills.slice(from + 1), ...drills.slice(0, Math.max(from, 0))];
+	return order.find((drill) => drill !== exercise && !passed(drill)) ?? null;
+}
