@@ -2,7 +2,7 @@
 	import { m } from '#lib/i18n.ts';
 	import type { Level } from '#lib/music/levels.ts';
 	import { type GradedModule, nextExercise, ruleFor } from '#lib/progress/curriculum.ts';
-	import { drillStanding, trackOf } from '#lib/progress/ladder.ts';
+	import { drillStanding, isLevel, trackOf } from '#lib/progress/ladder.ts';
 	import { progress } from '#lib/state/progress.svelte.ts';
 	import LevelProgress from './LevelProgress.svelte';
 
@@ -16,9 +16,11 @@
 		onexercise: (exercise: E) => void;
 		/** Back to the level map, once the whole level is passed. */
 		onlevels: () => void;
+		/** Opens another level, after the student chose to move on without the grade. */
+		onlevel: (level: Level) => void;
 	}
 
-	let { track, level, exercise, label, labels, onexercise, onlevels }: Props = $props();
+	let { track, level, exercise, label, labels, onexercise, onlevels, onlevel }: Props = $props();
 
 	const state = $derived(trackOf(progress.state, track));
 	const passed = (id: string): boolean =>
@@ -30,6 +32,12 @@
 		return isExercise(id) ? id : null;
 	});
 	const opened = $derived(state.unlocked > level ? state.unlocked : null);
+	const above = $derived(isLevel(level + 1) ? ((level + 1) as Level) : null);
+
+	function moveOn(to: Level): void {
+		progress.place([track], to);
+		onlevel(to);
+	}
 </script>
 
 <section class="exercise-progress" aria-label={m.exercise_progress_label()}>
@@ -45,6 +53,11 @@
 			</button>
 		{/if}
 	{/if}
+	{#if above}
+		<button type="button" class="move-on" onclick={() => moveOn(above)}>
+			{m.exercise_skip_level({ level: above })}
+		</button>
+	{/if}
 </section>
 
 <style>
@@ -59,5 +72,9 @@
 
 	.exercise-progress > :global(.level-progress) {
 		flex: 1 1 16rem;
+	}
+
+	.move-on {
+		margin-left: auto;
 	}
 </style>

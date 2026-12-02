@@ -156,6 +156,7 @@
 				label={EAR_SUBMODULE_LABELS[prefs.submodule]}
 				labels={EAR_SUBMODULE_LABELS}
 				onexercise={(next: EarSubmodule) => pick(prefs.level, next)}
+				onlevel={(level: Level) => pick(level, EAR_CURRICULUM[level].drills[0].exercise)}
 				onlevels={() => (question = null)}
 			/>
 		{/await}

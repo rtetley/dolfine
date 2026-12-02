@@ -607,6 +607,8 @@
 	"exercise_progress_label": "Progression sur cet exercice",
 	"exercise_next": "Exercice suivant : {exercise}",
 	"exercise_level_done": "Le niveau {level} est ouvert : retour aux niveaux",
+	"exercise_skip_level": "Passer au niveau {level}",
+	"stage_unlock_here": "Débloquer jusqu’au niveau {level}",
 	"options_label": "Options",
 	"stage_lesson": "Leçon",
 	"stage_passed": "validé",

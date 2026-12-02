@@ -113,6 +113,24 @@ test.describe('progress', () => {
 		await expect(bar.getByRole('button', { name: /^Next exercise/ })).toHaveCount(0);
 	});
 
+	test('a student can move on to the next level without the grade', async ({ page }) => {
+		await page.goto('theory');
+		await startDrill(page, 1, 'Name the mode');
+		await page.getByRole('button', { name: 'Move on to Level 2' }).click();
+		await expect(page.getByText('Level 2 · Name the chord')).toBeVisible();
+		await page.getByRole('button', { name: 'Back to the levels' }).click();
+		await expect(drillButton(page, 2, 'Name the chord')).toBeEnabled();
+		await expect(drillButton(page, 3, 'Voice the chord')).toBeDisabled();
+	});
+
+	test('the level map unlocks every level up to a chosen one', async ({ page }) => {
+		await page.goto('ear');
+		await levelSection(page, 4).getByRole('button', { name: 'Unlock up to Level 4' }).click();
+		await expect(drillButton(page, 4, 'Progressions')).toBeEnabled();
+		await expect(drillButton(page, 2, 'Modes')).toHaveAccessibleName('Modes · graded');
+		await expect(levelSection(page, 5).getByText('Locked', { exact: true })).toBeVisible();
+	});
+
 	test('ear training climbs one ladder that mixes its sub-modules', async ({ page }) => {
 		await seedStorage(page, { progress: { tracks: { ear: { unlocked: 3, levels: {} } } } });
 		await page.goto('ear');

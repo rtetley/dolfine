@@ -185,6 +185,7 @@
 				label={SIGHT_READING_DRILL_LABELS[prefs.exercise]}
 				labels={SIGHT_READING_DRILL_LABELS}
 				onexercise={(next: SightReadingDrill) => pick(prefs.level, next)}
+				onlevel={openLevel}
 				onlevels={() => (view = 'setup')}
 			/>
 		{/await}

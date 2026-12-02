@@ -171,6 +171,7 @@
 				label={THEORY_EXERCISE_LABELS[prefs.exercise]}
 				labels={THEORY_EXERCISE_LABELS}
 				onexercise={(next: TheoryExercise) => pick(prefs.level, next)}
+				onlevel={(level: Level) => pick(level, THEORY_CURRICULUM[level].drills[0].exercise)}
 				onlevels={() => (question = null)}
 			/>
 		{/await}
