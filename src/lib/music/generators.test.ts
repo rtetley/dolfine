@@ -114,7 +114,12 @@ describe('progressions', () => {
 			{ letter: 'C', accidental: 0 },
 			createRng(1)
 		);
-		expect(progression.chords.map((c) => chordSymbol(c))).toEqual(['Dø7', 'G7(♭9 ♭13)', 'C-Δ7']);
+		expect(progression.chords.map((c) => chordSymbol(c))).toEqual(['Dø7', 'G7', 'C-Δ7']);
+		expect(progression.chords.map((c) => chordSymbol({ ...c, tensions: true }))).toEqual([
+			'Dø7',
+			'G7(♭9 ♭13)',
+			'C-Δ7'
+		]);
 	});
 
 	it('builds a blues in F', () => {

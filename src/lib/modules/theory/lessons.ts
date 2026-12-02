@@ -19,6 +19,7 @@ import {
 	degreeRoot,
 	type ModeId,
 	modeId,
+	modeInfo,
 	modeScale,
 	type ParentScale
 } from '#lib/music/scales.ts';
@@ -147,9 +148,16 @@ export interface LessonVoicing {
 	alternative: boolean;
 }
 
+/**
+ * Rootless voicings take the colour of the plain chord's two-hand voicing. Where that voicing
+ * doubles the seventh instead of a clashing ninth, minor and half-diminished chords take the
+ * eleventh, and the others keep just their third, fifth and seventh.
+ */
 export function rootlessTokens(mode: ModeId, start: 'a' | 'b'): ToneToken[] {
-	const [third, middle, tension] = voicingSpec(mode, 'A').rh;
-	return start === 'a' ? [third, middle, 7, tension] : [7, tension, third, middle];
+	const [third, middle, top] = voicingSpec({ mode }, 'A').rh;
+	const minorLike = /^[-ø]/.test(modeInfo(mode).seventhSuffix);
+	const tension = top !== 7 ? [top] : minorLike ? [11 as const] : [];
+	return start === 'a' ? [third, middle, 7, ...tension] : [7, ...tension, third, middle];
 }
 
 const lower = (pitch: Pitch): Pitch => ({ ...pitch, octave: pitch.octave - 1 });
@@ -157,7 +165,7 @@ const lower = (pitch: Pitch): Pitch => ({ ...pitch, octave: pitch.octave - 1 });
 export function lessonVoicings(chord: ChordRef): LessonVoicing[] {
 	const seventh = seventhChordTones(chord).map((tone) => tone.token);
 	const [root, third, , sev] = seventh as [ToneToken, ToneToken, ToneToken, ToneToken];
-	const alternative = voicingSpec(chord.mode, 'A').alternative;
+	const alternative = voicingSpec(chord, 'A').alternative;
 	const close = stack(tokenNames(chord, seventh), 60);
 	const [c1, c2, c3, c4] = close as [Pitch, Pitch, Pitch, Pitch];
 	const [, t2, t3, t4] = seventh;

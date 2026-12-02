@@ -31,7 +31,7 @@ describe('mode tables', () => {
 describe('harmonise', () => {
 	it('builds the seven chords of C major', () => {
 		const symbols = harmonise('major', C).map((study) => chordSymbol(study.chord));
-		expect(symbols).toEqual(['CΔ7', 'D-7', 'E-7', 'FΔ7(♯11)', 'G7', 'A-7', 'Bø7']);
+		expect(symbols).toEqual(['CΔ7', 'D-7', 'E-7', 'FΔ7', 'G7', 'A-7', 'Bø7']);
 	});
 
 	it.each(PARENT_SCALES)('gives every %s degree a scale and a close seventh chord', (parent) => {
@@ -99,7 +99,7 @@ describe('lessonVoicings', () => {
 		expect(rootlessTokens('major:2', 'a')).toEqual([3, 5, 7, 9]);
 		expect(rootlessTokens('major:2', 'b')).toEqual([7, 9, 3, 5]);
 		expect(rootlessTokens('melodicMinor:7', 'a')).toEqual([3, 13, 7, 'sharp9']);
-		expect(rootlessTokens('major:3', 'a')).toEqual([4, 5, 7, 9]);
+		expect(rootlessTokens('major:3', 'a')).toEqual([3, 5, 7, 11]);
 	});
 
 	it('writes formulas with each hand separated', () => {

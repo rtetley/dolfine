@@ -1,11 +1,12 @@
 import { m } from '#lib/i18n.ts';
 import { type ChordRef, chordSymbol, chordTone, seventhChordTones } from '#lib/music/chords.ts';
-import { type Level, THEORY_LEVELS } from '#lib/music/levels.ts';
+import { hasTensions, type Level, THEORY_LEVELS } from '#lib/music/levels.ts';
 import { mod, type Pitch, type PitchClassName, pitchClassOf } from '#lib/music/pitch.ts';
 import {
 	buildProgression,
 	type Progression,
-	type ProgressionKind
+	type ProgressionKind,
+	withTensions
 } from '#lib/music/progressions.ts';
 import { createRng, type Rng } from '#lib/music/random.ts';
 import {
@@ -166,6 +167,7 @@ export function createQuestion(prefs: TheoryPrefs, seed: number): TheoryQuestion
 	const mode = modeInfo(`${parent}:${degree}`).id;
 	const modeRoot = degreeRoot(parent, degree, parentRoot);
 	const pool = MODES.filter((m) => parents.includes(m.parent)).map((m) => m.id);
+	const tensions = hasTensions(prefs.level);
 
 	switch (prefs.exercise) {
 		case 'name-mode':
@@ -180,7 +182,7 @@ export function createQuestion(prefs: TheoryPrefs, seed: number): TheoryQuestion
 			};
 		case 'mode-in-context': {
 			const kind = rng.pick<ProgressionKind>(level.progressions);
-			const progression = buildProgression(kind, parentRoot, rng);
+			const progression = withTensions(buildProgression(kind, parentRoot, rng), tensions);
 			const index = rng.int(0, progression.chords.length - 1);
 			const target = (progression.chords[index] as ChordRef).mode;
 			return {
@@ -193,10 +195,12 @@ export function createQuestion(prefs: TheoryPrefs, seed: number): TheoryQuestion
 		case 'name-chord':
 		case 'build-chord':
 		case 'voice-chord': {
-			const chord: ChordRef = { root: modeRoot, mode };
+			const chord: ChordRef = { root: modeRoot, mode, tensions };
 			const type: VoicingType =
 				prefs.voicingType === 'alternate' ? rng.pick(['A', 'B'] as const) : prefs.voicingType;
-			const symbols = [...new Set(MODES.map((m) => chordSymbol({ root: modeRoot, mode: m.id })))];
+			const symbols = [
+				...new Set(MODES.map((m) => chordSymbol({ root: modeRoot, mode: m.id, tensions })))
+			];
 			const correct = chordSymbol(chord);
 			const options = rng.shuffle([
 				correct,
@@ -214,7 +218,7 @@ function createSheetQuestion(prefs: TheoryPrefs, rng: Rng): SheetQuestion {
 	for (let attempt = 0; attempt < 40; attempt++) {
 		const kind = rng.pick<ProgressionKind>(level.progressions);
 		const key = pickParentRoot(rng, level.maxAccidentals);
-		const progression = buildProgression(kind, key, rng);
+		const progression = withTensions(buildProgression(kind, key, rng), hasTensions(prefs.level));
 		const chords = progression.chords.slice(0, Math.max(3, level.chords));
 		const solved = solveWithAlternation(chords);
 		if (solved) {

@@ -25,37 +25,43 @@ export interface ModeInfo {
 	degree: Degree;
 	name: string;
 	frenchName: string;
+	/** The chord with the tensions that colour this mode, as heard from Level 7. */
 	chordSuffix: string;
+	/** The plain seventh chord, before tensions are introduced. */
+	seventhSuffix: string;
 }
 
-const MODE_TABLE: readonly (readonly [ModeId, string, string, string])[] = [
-	['major:1', 'Ionian', 'ionien', 'Δ7'],
-	['major:2', 'Dorian', 'dorien', '-7'],
-	['major:3', 'Phrygian', 'phrygien', '-7'],
-	['major:4', 'Lydian', 'lydien', 'Δ7(♯11)'],
-	['major:5', 'Mixolydian', 'mixolydien', '7'],
-	['major:6', 'Aeolian', 'éolien', '-7'],
-	['major:7', 'Locrian', 'locrien', 'ø7'],
-	['melodicMinor:1', 'Melodic minor', 'mineur mélodique', '-Δ7'],
-	['melodicMinor:2', 'Dorian ♭2', 'dorien ♭2', '7sus4(♭9)'],
-	['melodicMinor:3', 'Lydian augmented', 'lydien augmenté', 'Δ7(♯5)'],
-	['melodicMinor:4', 'Lydian dominant', 'lydien dominant', '7(♯11)'],
-	['melodicMinor:5', 'Mixolydian ♭6', 'mixolydien ♭6', '7(♭13)'],
-	['melodicMinor:6', 'Locrian ♮2', 'locrien ♮2', 'ø7'],
-	['melodicMinor:7', 'Altered', 'altéré', '7alt'],
-	['harmonicMinor:1', 'Harmonic minor', 'mineur harmonique', '-Δ7'],
-	['harmonicMinor:2', 'Locrian ♮6', 'locrien ♮6', 'ø7'],
-	['harmonicMinor:3', 'Ionian ♯5', 'ionien ♯5', 'Δ7(♯5)'],
-	['harmonicMinor:4', 'Dorian ♯4', 'dorien ♯4', '-7(♯11)'],
-	['harmonicMinor:5', 'Phrygian dominant', 'phrygien dominant', '7(♭9 ♭13)'],
-	['harmonicMinor:6', 'Lydian ♯2', 'lydien ♯2', 'Δ7(♯9)'],
-	['harmonicMinor:7', 'Ultralocrian', 'ultralocrien', '°7']
+const MODE_TABLE: readonly (readonly [ModeId, string, string, string, string])[] = [
+	['major:1', 'Ionian', 'ionien', 'Δ7', 'Δ7'],
+	['major:2', 'Dorian', 'dorien', '-7', '-7'],
+	['major:3', 'Phrygian', 'phrygien', '-7', '-7'],
+	['major:4', 'Lydian', 'lydien', 'Δ7(♯11)', 'Δ7'],
+	['major:5', 'Mixolydian', 'mixolydien', '7', '7'],
+	['major:6', 'Aeolian', 'éolien', '-7', '-7'],
+	['major:7', 'Locrian', 'locrien', 'ø7', 'ø7'],
+	['melodicMinor:1', 'Melodic minor', 'mineur mélodique', '-Δ7', '-Δ7'],
+	['melodicMinor:2', 'Dorian ♭2', 'dorien ♭2', '7sus4(♭9)', '7sus4'],
+	['melodicMinor:3', 'Lydian augmented', 'lydien augmenté', 'Δ7(♯5)', 'Δ7(♯5)'],
+	['melodicMinor:4', 'Lydian dominant', 'lydien dominant', '7(♯11)', '7'],
+	['melodicMinor:5', 'Mixolydian ♭6', 'mixolydien ♭6', '7(♭13)', '7'],
+	['melodicMinor:6', 'Locrian ♮2', 'locrien ♮2', 'ø7', 'ø7'],
+	['melodicMinor:7', 'Altered', 'altéré', '7alt', '7alt'],
+	['harmonicMinor:1', 'Harmonic minor', 'mineur harmonique', '-Δ7', '-Δ7'],
+	['harmonicMinor:2', 'Locrian ♮6', 'locrien ♮6', 'ø7', 'ø7'],
+	['harmonicMinor:3', 'Ionian ♯5', 'ionien ♯5', 'Δ7(♯5)', 'Δ7(♯5)'],
+	['harmonicMinor:4', 'Dorian ♯4', 'dorien ♯4', '-7(♯11)', '-7'],
+	['harmonicMinor:5', 'Phrygian dominant', 'phrygien dominant', '7(♭9 ♭13)', '7'],
+	['harmonicMinor:6', 'Lydian ♯2', 'lydien ♯2', 'Δ7(♯9)', 'Δ7'],
+	['harmonicMinor:7', 'Ultralocrian', 'ultralocrien', '°7', '°7']
 ];
 
-export const MODES: readonly ModeInfo[] = MODE_TABLE.map(([id, name, frenchName, chordSuffix]) => {
-	const [parent, degreeText] = id.split(':') as [ParentScale, string];
-	return { id, parent, degree: Number(degreeText) as Degree, name, frenchName, chordSuffix };
-});
+export const MODES: readonly ModeInfo[] = MODE_TABLE.map(
+	([id, name, frenchName, chordSuffix, seventhSuffix]) => {
+		const [parent, degreeText] = id.split(':') as [ParentScale, string];
+		const degree = Number(degreeText) as Degree;
+		return { id, parent, degree, name, frenchName, chordSuffix, seventhSuffix };
+	}
+);
 
 const MODE_BY_ID = new Map(MODES.map((mode) => [mode.id, mode]));
 

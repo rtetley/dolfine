@@ -39,7 +39,7 @@
 	const violations = $derived<Violation[]>(checked ? checkSheet(question.entries, answers) : []);
 	const currentEntry = $derived(question.entries[position]);
 	const currentSpec = $derived(
-		currentEntry ? voicingSpec(currentEntry.chord.mode, currentEntry.type) : null
+		currentEntry ? voicingSpec(currentEntry.chord, currentEntry.type) : null
 	);
 
 	const currentLh = $derived(currentSpec?.lh.length ?? 0);
@@ -65,7 +65,7 @@
 						id: `a${i}`,
 						pitches: spellChord(entry.chord, answer),
 						label,
-						lhCount: voicingSpec(entry.chord.mode, entry.type).lh.length
+						lhCount: voicingSpec(entry.chord, entry.type).lh.length
 					}
 				: { id: `a${i}`, pitches: [], label };
 		})

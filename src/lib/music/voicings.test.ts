@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { ChordRef } from './chords';
+import { type ChordRef, chordSymbol, toneInterval } from './chords';
+import { MODES } from './scales';
 import { noteName, pitchLabel } from './pitch';
 import { checkMotion, checkSheet, solveSheet, solveWithAlternation } from './voiceLeading';
 import {
 	candidateVoicings,
 	lowIntervalViolations,
 	rangeProblems,
-	realizeVoicing
+	realizeVoicing,
+	voicingSpec
 } from './voicings';
 
 const names = (chord: ChordRef, type: 'A' | 'B') => {
@@ -17,25 +19,48 @@ const names = (chord: ChordRef, type: 'A' | 'B') => {
 const B = { letter: 'B', accidental: 0 } as const;
 const E = { letter: 'E', accidental: 0 } as const;
 
-describe('alternative voicings from the PRD', () => {
-	it('voices Phrygian as 7sus4(♭9)', () => {
-		expect(names({ root: E, mode: 'major:3' }, 'A')).toBe('E D / A B F');
-		expect(names({ root: E, mode: 'major:3' }, 'B')).toBe('E A D / F B');
+const F = { letter: 'F', accidental: 0 } as const;
+
+describe('plain seventh chords, before tensions', () => {
+	it('voice a major ninth in the standard places', () => {
+		expect(names({ root: F, mode: 'major:4' }, 'A')).toBe('F E / A C G');
+		expect(names({ root: F, mode: 'major:4' }, 'B')).toBe('F A E / G C');
 	});
 
-	it('voices Locrian with the 11th', () => {
-		expect(names({ root: B, mode: 'major:7' }, 'A')).toBe('B A / D F E');
-		expect(names({ root: B, mode: 'major:7' }, 'B')).toBe('B D A / F E');
+	it('double the seventh or the third on half-diminished and diminished chords', () => {
+		expect(names({ root: B, mode: 'major:7' }, 'A')).toBe('B A / D F A');
+		expect(names({ root: B, mode: 'major:7' }, 'B')).toBe('B D A / D F');
+		expect(names({ root: B, mode: 'harmonicMinor:7' }, 'A')).toBe('B A♭ / D F A♭');
 	});
 
-	it('voices Altered with ♭13 and ♯9', () => {
-		expect(names({ root: B, mode: 'melodicMinor:7' }, 'A')).toBe('B A / D♯ G D');
+	it('leave out a ninth that would clash, so Phrygian sounds as the -7 it is named', () => {
+		expect(names({ root: E, mode: 'major:3' }, 'A')).toBe('E D / G B D');
+		expect(names({ root: E, mode: 'major:3' }, 'B')).toBe('E G D / G B');
+	});
+});
+
+describe('chords with their tensions', () => {
+	it('play the ♯11 that Δ7(♯11) names', () => {
+		expect(names({ root: F, mode: 'major:4', tensions: true }, 'A')).toBe('F E / A G B');
+		expect(names({ root: F, mode: 'major:4', tensions: true }, 'B')).toBe('F A E / G B');
+	});
+
+	it('keep Phrygian a -7 rather than a sus chord', () => {
+		expect(names({ root: E, mode: 'major:3', tensions: true }, 'A')).toBe('E D / G B D');
+	});
+
+	it('voice Locrian with the 11th', () => {
+		expect(names({ root: B, mode: 'major:7', tensions: true }, 'A')).toBe('B A / D F E');
+		expect(names({ root: B, mode: 'major:7', tensions: true }, 'B')).toBe('B D A / F E');
+	});
+
+	it('voice Altered with ♭13 and ♯9', () => {
+		expect(names({ root: B, mode: 'melodicMinor:7', tensions: true }, 'A')).toBe('B A / D♯ G D');
 		expect(names({ root: B, mode: 'melodicMinor:7' }, 'B')).toBe('B D♯ A / D G');
 	});
 
-	it('voices Ultralocrian without tensions', () => {
-		expect(names({ root: B, mode: 'harmonicMinor:7' }, 'A')).toBe('B A♭ / D F B');
-		expect(names({ root: B, mode: 'harmonicMinor:7' }, 'B')).toBe('B D A♭ / B F');
+	it('voice Ultralocrian without tensions', () => {
+		expect(names({ root: B, mode: 'harmonicMinor:7', tensions: true }, 'A')).toBe('B A♭ / D F B');
 	});
 });
 
@@ -91,5 +116,29 @@ describe('voice leading', () => {
 
 	it('solves a single chord sheet', () => {
 		expect(solveSheet([{ chord: iiVI[0], type: 'B' }])).toHaveLength(1);
+	});
+});
+
+describe('every chord plays what its symbol names', () => {
+	const C = { letter: 'C', accidental: 0 } as const;
+
+	it.each(MODES.map((mode) => mode.id))('%s, plain and with tensions', (mode) => {
+		for (const type of ['A', 'B'] as const) {
+			const plain = voicingSpec({ mode }, type);
+			const plainTokens = [...plain.lh, ...plain.rh];
+			if (mode !== 'melodicMinor:7' && plainTokens.includes(9)) {
+				expect(toneInterval(mode, 9).semitones, `${mode} ${type} plain ninth`).toBe(14);
+			}
+
+			const full = voicingSpec({ mode, tensions: true }, type);
+			const tokens = [...full.lh, ...full.rh];
+			const symbol = chordSymbol({ root: C, mode, tensions: true });
+			expect(new Set(tokens).size, symbol).toBeGreaterThanOrEqual(4);
+			if (symbol.includes('♯11')) expect(tokens, symbol).toContain(11);
+			if (symbol.includes('♭13')) expect(tokens, symbol).toContain(13);
+			if (symbol.includes('♭9')) expect(tokens, symbol).toContain(9);
+			if (symbol.includes('sus4')) expect(tokens, symbol).toContain(4);
+			if (symbol.startsWith('C-')) expect(tokens, symbol).toContain(3);
+		}
 	});
 });
