@@ -18,7 +18,14 @@ import {
 	withTensions
 } from '#lib/music/progressions.ts';
 import { createRng, type Rng } from '#lib/music/random.ts';
-import { degreeRoot, MODES, type ModeId, modeInfo, modeScale } from '#lib/music/scales.ts';
+import {
+	degreeRoot,
+	MODES,
+	type ModeId,
+	modeInfo,
+	modeScale,
+	type ParentScale
+} from '#lib/music/scales.ts';
 import { solveWithAlternation } from '#lib/music/voiceLeading.ts';
 import { defaultVoicing, type VoicingType } from '#lib/music/voicings.ts';
 import { pickParentRoot } from '#lib/modules/theory/questions.ts';
@@ -114,6 +121,8 @@ export interface ModeEarQuestion {
 	scale: number[];
 	mode: ModeId;
 	options: ModeId[];
+	/** The parent scales the student may answer with: those heard so far. */
+	parents: ParentScale[];
 }
 
 export interface ProgressionEarQuestion {
@@ -276,7 +285,8 @@ function modeQuestion(level: Level, rng: Rng): ModeEarQuestion {
 		cue: level <= NAMED_ROOT_UNTIL ? 'named' : 'reference',
 		scale: [...scale, root + 12],
 		mode,
-		options: rng.shuffle([mode, ...rng.shuffle(pool.filter((m) => m !== mode)).slice(0, 3)])
+		options: rng.shuffle([mode, ...rng.shuffle(pool.filter((m) => m !== mode)).slice(0, 3)]),
+		parents
 	};
 }
 

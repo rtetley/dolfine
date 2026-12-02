@@ -49,7 +49,6 @@ test.describe('a French browser', () => {
 		).toBeVisible();
 		await page.locator('.choices button').first().click();
 		await page.getByRole('combobox', { name: 'Tonique' }).selectOption({ index: 1 });
-		await page.getByRole('combobox', { name: 'Gamme', exact: true }).selectOption({ index: 1 });
 		await page.getByRole('button', { name: 'Vérifier' }).click();
 		await expect(page.getByText(/Gamme mère( juste)?\u00a0:/)).toBeVisible();
 	});

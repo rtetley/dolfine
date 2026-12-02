@@ -131,3 +131,11 @@ export function earScaleLevel(level: Level): EarScaleLevel {
 					);
 	return { parents, progressions };
 }
+
+/** The parent scales taught by a theory level, including those of the levels before it. */
+export function introducedParents(level: Level): ParentScale[] {
+	const taught = new Set(LEVELS.filter((l) => l <= level).flatMap((l) => THEORY_LEVELS[l].parents));
+	// The order they are taught in; a type import keeps the scale tables off pages that only list levels.
+	const order: readonly ParentScale[] = ['major', 'melodicMinor', 'harmonicMinor'];
+	return order.filter((parent) => taught.has(parent));
+}
