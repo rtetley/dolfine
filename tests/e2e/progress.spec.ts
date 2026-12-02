@@ -5,8 +5,7 @@ const graded = { recent: Array(18).fill(true), answered: 18, correct: 18 };
 
 async function answerNameTheMode(page: Page): Promise<void> {
 	await page.locator('.choices button').first().click();
-	const parent = page.getByRole('group', { name: 'Parent scale' }).getByRole('combobox');
-	await parent.nth(0).selectOption({ index: 1 });
+	await page.getByRole('group', { name: 'Root' }).getByRole('button', { name: 'G' }).click();
 	await page.getByRole('button', { name: 'Check' }).click();
 }
 

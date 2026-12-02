@@ -25,10 +25,12 @@ test.describe('music theory', () => {
 			.filter({ has: page.getByRole('button', { pressed: false }) })
 			.first();
 		await choices.getByRole('button').first().click();
-		const parent = page.getByRole('group', { name: 'Parent scale' }).getByRole('combobox');
-		await parent.nth(0).selectOption({ index: 1 });
+		const parent = page.getByRole('group', { name: 'Parent scale' });
+		const g = parent.getByRole('group', { name: 'Root' }).getByRole('button', { name: 'G' });
+		await g.click();
+		await expect(g).toHaveAttribute('aria-pressed', 'true');
 		// Level 1 only teaches the major scale: it is shown, not asked.
-		await expect(parent).toHaveCount(1);
+		await expect(parent.getByRole('group', { name: 'Scale' }).getByRole('button')).toHaveCount(0);
 		await check.click();
 
 		await expect(page.getByText(/Parent scale(?: right)?:/)).toBeVisible();
