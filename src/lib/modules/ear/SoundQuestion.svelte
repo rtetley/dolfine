@@ -2,11 +2,12 @@
 	import { m } from '#lib/i18n.ts';
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ensureAudio, now, playArpeggio, playNotes } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { now, playArpeggio, playNotes } from '#lib/audio/engine.ts';
 	import ChoiceGrid from '#lib/components/ChoiceGrid.svelte';
 	import NoteInput from '#lib/components/NoteInput.svelte';
-	import { answerSound, questionSound } from './answerSound';
-	import { playSounds } from './playback';
+	import { type AnswerSound, answerSound, questionSound } from './answerSound';
+	import { scheduleSounds } from './playback';
 	import {
 		samePitchClasses,
 		type ChordEarQuestion,
@@ -47,19 +48,21 @@
 					: m.ear_prompt_top_note({ chord: question.chordLabel })
 	);
 
-	const play = (): Promise<void> => playSounds(questionSound(question));
+	const clip = clipPlayer();
+	const play = (): Promise<void> => clip.play(() => scheduleSounds(questionSound(question)));
+	const playAnswer = (...sounds: (AnswerSound | null)[]): Promise<void> =>
+		clip.play(() => scheduleSounds(...sounds));
+	const arpeggiate = (): Promise<void> =>
+		clip.play(() => playArpeggio([...target].sort((a, b) => a - b)));
 
-	async function arpeggiate(): Promise<void> {
-		await ensureAudio();
-		playArpeggio([...target].sort((a, b) => a - b));
-	}
-
-	async function compare(): Promise<void> {
-		await ensureAudio();
-		const start = now() + 0.05;
-		if (played.size > 0) playNotes([...played], 1.5, start);
-		playNotes(target, 1.5, start + (played.size > 0 ? 1.9 : 0));
-	}
+	const compare = (): Promise<void> =>
+		clip.play(() => {
+			const start = now() + 0.05;
+			const offset = played.size > 0 ? 1.9 : 0;
+			if (played.size > 0) playNotes([...played], 1.5, start);
+			playNotes(target, 1.5, start + offset);
+			return offset + 1.5;
+		});
 
 	onMount(() => void play());
 
@@ -71,8 +74,14 @@
 
 <p class="prompt">{prompt}</p>
 <div class="actions">
-	<button type="button" onclick={() => void play()}>{m.action_replay()}</button>
-	{#if question.kind !== 'intervals'}<button type="button" onclick={() => void arpeggiate()}>
+	<button type="button" disabled={clip.playing} onclick={() => void play()}>
+		{m.action_replay()}
+	</button>
+	{#if question.kind !== 'intervals'}<button
+			type="button"
+			disabled={clip.playing}
+			onclick={() => void arpeggiate()}
+		>
 			{m.arpeggiate()}
 		</button>{/if}
 </div>
@@ -116,15 +125,21 @@
 	{:else}
 		<button type="button" class="primary" onclick={onnext}>{m.action_next()}</button>
 		{#if effectiveFormat === 'play'}
-			<button type="button" onclick={() => void compare()}>{m.yours_then_real()}</button>
+			<button type="button" disabled={clip.playing} onclick={() => void compare()}>
+				{m.yours_then_real()}
+			</button>
 		{:else if !correct && chosenSound}
-			<button type="button" onclick={() => void playSounds(chosenSound)}>
+			<button type="button" disabled={clip.playing} onclick={() => void playAnswer(chosenSound)}>
 				{m.hear_your_answer({ answer: chosenLabel })}
 			</button>
-			<button type="button" onclick={() => void play()}>
+			<button type="button" disabled={clip.playing} onclick={() => void play()}>
 				{m.hear_right_answer({ answer: answerLabel })}
 			</button>
-			<button type="button" onclick={() => void playSounds(chosenSound, questionSound(question))}>
+			<button
+				type="button"
+				disabled={clip.playing}
+				onclick={() => void playAnswer(chosenSound, questionSound(question))}
+			>
 				{m.yours_then_real()}
 			</button>
 		{/if}

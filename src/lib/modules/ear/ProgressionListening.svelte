@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
 	import { onMount } from 'svelte';
-	import { ensureAudio, playSchedule } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { playSchedule } from '#lib/audio/engine.ts';
 	import { PROGRESSION_LABELS } from '#lib/music/progressions.ts';
 	import type { ProgressionEarQuestion } from './questions';
 
@@ -20,13 +21,14 @@
 	const complete = $derived(question.answers.every((_, i) => answers[i]));
 	const score = $derived(question.answers.filter((answer, i) => answers[i] === answer).length);
 
-	async function play(): Promise<void> {
-		await ensureAudio();
-		playSchedule([
-			{ midis: question.tonic, at: 0, duration: 1.4 },
-			...question.voicings.map((midis, i) => ({ midis, at: 2.2 + i * 1.6, duration: 1.5 }))
-		]);
-	}
+	const clip = clipPlayer();
+	const play = (): Promise<void> =>
+		clip.play(() =>
+			playSchedule([
+				{ midis: question.tonic, at: 0, duration: 1.4 },
+				...question.voicings.map((midis, i) => ({ midis, at: 2.2 + i * 1.6, duration: 1.5 }))
+			])
+		);
 
 	onMount(() => void play());
 
@@ -41,7 +43,9 @@
 	{question.ask === 'degrees' ? m.progression_ask_degrees() : m.progression_ask_symbols()}
 </p>
 <div class="actions">
-	<button type="button" onclick={() => void play()}>{m.action_replay()}</button>
+	<button type="button" disabled={clip.playing} onclick={() => void play()}>
+		{m.action_replay()}
+	</button>
 </div>
 
 <ol class="slots">

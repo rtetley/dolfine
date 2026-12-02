@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ensureAudio, playSchedule } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { playSchedule } from '#lib/audio/engine.ts';
 	import NoteInput from '#lib/components/NoteInput.svelte';
 	import { chordSymbol } from '#lib/music/chords.ts';
 	import { PROGRESSION_LABELS } from '#lib/music/progressions.ts';
@@ -88,10 +89,9 @@
 		checked = false;
 	}
 
-	async function play(sheet: readonly (readonly number[])[]): Promise<void> {
-		await ensureAudio();
-		playSchedule(sheet.map((midis, i) => ({ midis, at: i * 1.6, duration: 1.5 })));
-	}
+	const clip = clipPlayer();
+	const play = (sheet: readonly (readonly number[])[]): Promise<void> =>
+		clip.play(() => playSchedule(sheet.map((midis, i) => ({ midis, at: i * 1.6, duration: 1.5 }))));
 
 	let reported = false;
 
@@ -141,8 +141,14 @@
 				{showModel ? m.sheet_hide_model() : m.sheet_show_model()}
 			</button>
 		{/if}
-		<button type="button" onclick={() => void play(answers)}>{m.sheet_play_yours()}</button>
-		<button type="button" onclick={() => void play(question.model.map((v) => v.midis))}>
+		<button type="button" disabled={clip.playing} onclick={() => void play(answers)}>
+			{m.sheet_play_yours()}
+		</button>
+		<button
+			type="button"
+			disabled={clip.playing}
+			onclick={() => void play(question.model.map((v) => v.midis))}
+		>
 			{m.sheet_play_model()}
 		</button>
 	</div>

@@ -70,12 +70,17 @@ describe('SoundQuestion', () => {
 		await screen.getByRole('button', { name: 'Perfect fourth' }).click();
 		await screen.getByRole('button', { name: 'Check' }).click();
 
-		await screen.getByRole('button', { name: 'Hear your answer · Perfect fourth' }).click();
+		const yours = screen.getByRole('button', { name: 'Hear your answer · Perfect fourth' });
+		// The question's own clip is still playing: the listen buttons wait for it.
+		await expect.element(yours, { timeout: 4000 }).toBeEnabled();
+		await yours.click();
 		await vi.waitFor(() => expect(playNotes).toHaveBeenCalledTimes(2));
 		expect(vi.mocked(playNotes).mock.calls.map(([notes]) => notes)).toEqual([[60], [65]]);
 
 		vi.mocked(playNotes).mockClear();
-		await screen.getByRole('button', { name: 'Yours, then the right one' }).click();
+		const both = screen.getByRole('button', { name: 'Yours, then the right one' });
+		await expect.element(both, { timeout: 4000 }).toBeEnabled();
+		await both.click();
 		await vi.waitFor(() => expect(playNotes).toHaveBeenCalledTimes(4));
 		const calls = vi.mocked(playNotes).mock.calls;
 		expect(calls.map(([notes]) => notes)).toEqual([[60], [65], [60], [67]]);
@@ -83,6 +88,23 @@ describe('SoundQuestion', () => {
 		await expect
 			.element(screen.getByRole('button', { name: 'Hear the right answer · Perfect fifth' }))
 			.toBeVisible();
+	});
+
+	it('keeps replay disabled while the clip plays, so it never plays twice at once', async () => {
+		const screen = await render(SoundQuestion, { question, format: 'choice', onnext: vi.fn() });
+		const replay = screen.getByRole('button', { name: 'Replay' });
+		await vi.waitFor(() => expect(playNotes).toHaveBeenCalledTimes(2));
+		await expect.element(replay).toBeDisabled();
+		await expect.element(replay, { timeout: 4000 }).toBeEnabled();
+	});
+
+	it('silences the clip when the question goes away', async () => {
+		const { stopAll } = await import('#lib/audio/engine.ts');
+		const screen = await render(SoundQuestion, { question, format: 'choice', onnext: vi.fn() });
+		await vi.waitFor(() => expect(playNotes).toHaveBeenCalledTimes(2));
+		vi.mocked(stopAll).mockClear();
+		await screen.unmount();
+		expect(stopAll).toHaveBeenCalled();
 	});
 
 	it('offers no comparison after a right answer', async () => {

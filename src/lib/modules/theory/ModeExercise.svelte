@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ensureAudio, playArpeggio } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { playArpeggio } from '#lib/audio/engine.ts';
 	import NoteInput from '#lib/components/NoteInput.svelte';
 	import { noteName, toMidi } from '#lib/music/pitch.ts';
 	import { type ModeId, modeLabel, PARENT_NAMES } from '#lib/music/scales.ts';
@@ -62,10 +63,9 @@
 			(question.kind === 'write-mode' ? written.size > 0 : mode !== null)
 	);
 
-	const hear = async (): Promise<void> => {
-		await ensureAudio();
-		playArpeggio(withOctave(question.notes).map(toMidi), 0.3, 0.6);
-	};
+	const clip = clipPlayer();
+	const hear = (): Promise<void> =>
+		clip.play(() => playArpeggio(withOctave(question.notes).map(toMidi), 0.3, 0.6));
 
 	function check(): void {
 		revealed = true;
@@ -80,7 +80,9 @@
 	<p class="prompt">{m.name_mode_prompt()}</p>
 	<Score score={scaleScore(question.notes)} label={m.scale_to_name_label()} />
 	<div class="actions">
-		<button type="button" onclick={() => void hear()}>{m.action_hear_it()}</button>
+		<button type="button" disabled={clip.playing} onclick={() => void hear()}>
+			{m.action_hear_it()}
+		</button>
 	</div>
 	<ModeAnswer
 		options={question.options}
@@ -126,7 +128,9 @@
 		</button>
 	{:else}
 		<button type="button" class="primary" onclick={onnext}>{m.action_next_question()}</button>
-		<button type="button" onclick={() => void hear()}>{m.hear_the_scale()}</button>
+		<button type="button" disabled={clip.playing} onclick={() => void hear()}>
+			{m.hear_the_scale()}
+		</button>
 	{/if}
 </div>
 

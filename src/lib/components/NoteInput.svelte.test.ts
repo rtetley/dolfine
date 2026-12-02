@@ -6,7 +6,8 @@ import NoteInput from './NoteInput.svelte';
 vi.mock('#lib/audio/engine.ts', () => ({
 	ensureAudio: vi.fn(() => Promise.resolve()),
 	playNotes: vi.fn(),
-	playArpeggio: vi.fn()
+	playArpeggio: vi.fn(() => 1),
+	stopAll: vi.fn()
 }));
 
 const { playArpeggio, playNotes } = await import('#lib/audio/engine.ts');

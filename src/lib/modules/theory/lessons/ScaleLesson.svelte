@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ensureAudio, playArpeggio } from '#lib/audio/engine.ts';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
+	import { playArpeggio } from '#lib/audio/engine.ts';
 	import { m } from '#lib/i18n.ts';
 	import { ALL_ROOTS, noteName, pitchClassOf, toMidi } from '#lib/music/pitch.ts';
 	import { PARENT_NAMES, type ParentScale } from '#lib/music/scales.ts';
@@ -25,11 +26,12 @@
 		`${noteName(parentRoot, settings.noteNames)} ${PARENT_NAMES[parent][settings.modeLanguage]}`
 	);
 
-	async function hearScale(): Promise<void> {
-		await ensureAudio();
-		const midis = scale.map(toMidi);
-		playArpeggio([...midis, (midis[0] ?? 60) + 12], 0.28, 0.6);
-	}
+	const clip = clipPlayer();
+	const hearScale = (): Promise<void> =>
+		clip.play(() => {
+			const midis = scale.map(toMidi);
+			return playArpeggio([...midis, (midis[0] ?? 60) + 12], 0.28, 0.6);
+		});
 </script>
 
 <LessonIntro {paragraphs} />
@@ -48,7 +50,9 @@
 	</div>
 	<Score score={scaleScore(scale, 'parent-')} label={m.lesson_scale_label({ name: scaleName })} />
 	<div class="actions">
-		<button type="button" onclick={() => void hearScale()}>{m.hear_the_scale()}</button>
+		<button type="button" disabled={clip.playing} onclick={() => void hearScale()}>
+			{m.hear_the_scale()}
+		</button>
 	</div>
 </section>
 

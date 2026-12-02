@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { onMount } from 'svelte';
 	import { noteName, pitchClassOf } from '#lib/music/pitch.ts';
@@ -13,8 +14,8 @@
 	import ParentAnswer from '#lib/modules/theory/ParentAnswer.svelte';
 	import { settings } from '#lib/state/settings.svelte.ts';
 	import type { ParentChoice } from '#lib/modules/theory/questions.ts';
-	import { answerSound, questionSound } from './answerSound';
-	import { playSounds } from './playback';
+	import { type AnswerSound, answerSound, questionSound } from './answerSound';
+	import { scheduleSounds } from './playback';
 	import type { ModeEarQuestion } from './questions';
 
 	interface Props {
@@ -37,7 +38,10 @@
 		parent.parent === modeInfo(question.mode).parent && parent.root === pitchClassOf(expectedParent)
 	);
 
-	const play = (): Promise<void> => playSounds(questionSound(question));
+	const clip = clipPlayer();
+	const play = (): Promise<void> => clip.play(() => scheduleSounds(questionSound(question)));
+	const playAnswer = (...sounds: (AnswerSound | null)[]): Promise<void> =>
+		clip.play(() => scheduleSounds(...sounds));
 	const chosenSound = $derived(mode === null ? null : answerSound(question, mode));
 	const wrongMode = $derived(mode !== null && mode !== question.mode);
 
@@ -55,7 +59,9 @@
 		: m.mode_listening_prompt_reference()}
 </p>
 <div class="actions">
-	<button type="button" onclick={() => void play()}>{m.action_replay()}</button>
+	<button type="button" disabled={clip.playing} onclick={() => void play()}>
+		{m.action_replay()}
+	</button>
 </div>
 
 <ModeAnswer
@@ -81,13 +87,17 @@
 	{:else}
 		<button type="button" class="primary" onclick={onnext}>{m.action_next()}</button>
 		{#if wrongMode && mode && chosenSound}
-			<button type="button" onclick={() => void playSounds(chosenSound)}>
+			<button type="button" disabled={clip.playing} onclick={() => void playAnswer(chosenSound)}>
 				{m.hear_your_answer({ answer: modeLabel(mode, settings.modeLanguage) })}
 			</button>
-			<button type="button" onclick={() => void play()}>
+			<button type="button" disabled={clip.playing} onclick={() => void play()}>
 				{m.hear_right_answer({ answer: modeLabel(question.mode, settings.modeLanguage) })}
 			</button>
-			<button type="button" onclick={() => void playSounds(chosenSound, questionSound(question))}>
+			<button
+				type="button"
+				disabled={clip.playing}
+				onclick={() => void playAnswer(chosenSound, questionSound(question))}
+			>
 				{m.yours_then_real()}
 			</button>
 		{/if}

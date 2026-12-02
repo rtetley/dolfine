@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
 	import { ensureAudio, playArpeggio, playNotes } from '#lib/audio/engine.ts';
 	import { m } from '#lib/i18n.ts';
 	import { midi } from '#lib/midi/midi.svelte.ts';
@@ -38,12 +39,14 @@
 		void ensureAudio().then(() => playNotes([note], 0.8));
 	}
 
-	async function hearSelection(): Promise<void> {
-		await ensureAudio();
-		const notes = [...selected].sort((a, b) => a - b);
-		if (arpeggiate) playArpeggio(notes, 0.3, 0.6);
-		else playNotes(notes);
-	}
+	const clip = clipPlayer();
+	const hearSelection = (): Promise<void> =>
+		clip.play(() => {
+			const notes = [...selected].sort((a, b) => a - b);
+			if (arpeggiate) return playArpeggio(notes, 0.3, 0.6);
+			playNotes(notes, 1.6);
+			return 1.6;
+		});
 
 	const stop = midi.onNote((event) => {
 		if (event.on && event.midi >= low && event.midi <= high) toggle(event.midi);
@@ -67,7 +70,11 @@
 		>
 			{m.action_clear()}
 		</button>
-		<button type="button" onclick={() => void hearSelection()} disabled={selected.size === 0}>
+		<button
+			type="button"
+			onclick={() => void hearSelection()}
+			disabled={selected.size === 0 || clip.playing}
+		>
 			{m.action_hear_it()}
 		</button>
 	</div>
