@@ -116,3 +116,9 @@ export const ALL_ROMAN_NUMERALS: readonly string[] = [
 ];
 
 export const DEGREE_NUMERALS = ROMAN;
+
+/** The progression with its chords named and voiced with their tensions, or as plain sevenths. */
+export const withTensions = (progression: Progression, tensions: boolean): Progression => ({
+	...progression,
+	chords: progression.chords.map((chord) => ({ ...chord, tensions }))
+});

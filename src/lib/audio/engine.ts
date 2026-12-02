@@ -38,6 +38,10 @@ export const audioContext = (): AudioContext | null => context;
 export const chordVelocity = (count: number): number =>
 	Math.min(0.85, 0.85 * Math.sqrt(3 / Math.max(count, 1)));
 
+/** A chord's top note comes out over the rest, as a pianist voices the melody of a voicing. */
+export const topVoiceVelocity = (count: number): number =>
+	count < 3 ? chordVelocity(count) : Math.min(1, chordVelocity(count) * 1.4);
+
 const deferred = new DeferredNotes(0.5, () => now());
 
 export function playNotes(
@@ -47,10 +51,14 @@ export function playNotes(
 ): void {
 	if (!instruments || midis.length === 0) return;
 	const { tone, piano } = instruments;
-	const notes = midis.map((midi) => tone.Frequency(midi, 'midi').toNote());
-	deferred.schedule(at, () =>
-		piano.triggerAttackRelease(notes, durationSeconds, at, chordVelocity(notes.length))
-	);
+	const sorted = [...midis].sort((a, b) => a - b);
+	const notes = sorted.map((midi) => tone.Frequency(midi, 'midi').toNote());
+	const top = notes.length >= 3 ? notes.pop() : undefined;
+	deferred.schedule(at, () => {
+		const count = midis.length;
+		piano.triggerAttackRelease(notes, durationSeconds, at, chordVelocity(count));
+		if (top) piano.triggerAttackRelease(top, durationSeconds, at, topVoiceVelocity(count));
+	});
 }
 
 export function playArpeggio(

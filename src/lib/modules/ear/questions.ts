@@ -9,12 +9,13 @@ import {
 	INTERVALS_BY_LEVEL,
 	voiceEarChord
 } from '#lib/music/earChords.ts';
-import { earScaleLevel, type Level } from '#lib/music/levels.ts';
+import { earScaleLevel, hasTensions, type Level } from '#lib/music/levels.ts';
 import { mod, type PitchClassName, toMidi } from '#lib/music/pitch.ts';
 import {
 	buildProgression,
 	type Progression,
-	type ProgressionKind
+	type ProgressionKind,
+	withTensions
 } from '#lib/music/progressions.ts';
 import { createRng, type Rng } from '#lib/music/random.ts';
 import { degreeRoot, MODES, type ModeId, modeInfo, modeScale } from '#lib/music/scales.ts';
@@ -218,7 +219,11 @@ function voicingQuestion(prefs: EarPrefs, rng: Rng): VoicingEarQuestion {
 		const mode = rng.pick(
 			MODES.filter((m) => earScaleLevel(prefs.level).parents.includes(m.parent))
 		).id;
-		const chord: ChordRef = { root: pickParentRoot(rng, 3), mode };
+		const chord: ChordRef = {
+			root: pickParentRoot(rng, 3),
+			mode,
+			tensions: hasTensions(prefs.level)
+		};
 		const type: VoicingType = rng.pick(['A', 'B'] as const);
 		const voicing = defaultVoicing(chord, type);
 		const root = voicing.midis[0] ?? 48;
@@ -280,7 +285,10 @@ function progressionQuestion(level: Level, rng: Rng): ProgressionEarQuestion {
 		(k): k is ProgressionKind => k !== 'blues'
 	);
 	const kind = rng.pick(kinds.length > 0 ? kinds : (['ii-v-i-major'] as ProgressionKind[]));
-	const progression = buildProgression(kind, pickParentRoot(rng, 3), rng);
+	const progression = withTensions(
+		buildProgression(kind, pickParentRoot(rng, 3), rng),
+		hasTensions(level)
+	);
 	const solved = solveWithAlternation(progression.chords);
 	const voicings = solved
 		? solved.voicings.map((v) => v.midis)

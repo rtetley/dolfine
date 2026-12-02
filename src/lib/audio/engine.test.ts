@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { chordVelocity } from './engine';
+import { chordVelocity, topVoiceVelocity } from './engine';
 import { salamanderUrls } from './instruments';
 
 describe('piano samples', () => {
@@ -17,5 +17,13 @@ describe('piano samples', () => {
 		expect(chordVelocity(3)).toBe(0.85);
 		expect(chordVelocity(6)).toBeCloseTo(0.6, 2);
 		expect(chordVelocity(6) * 6).toBeGreaterThan(chordVelocity(3) * 3);
+	});
+
+	it("brings a voicing's top note out over the rest", () => {
+		expect(topVoiceVelocity(2)).toBe(chordVelocity(2));
+		for (const count of [3, 4, 5, 6]) {
+			expect(topVoiceVelocity(count)).toBeGreaterThan(chordVelocity(count));
+			expect(topVoiceVelocity(count)).toBeLessThanOrEqual(1);
+		}
 	});
 });

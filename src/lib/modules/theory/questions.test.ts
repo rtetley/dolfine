@@ -45,6 +45,17 @@ describe('theory questions', () => {
 		}
 	});
 
+	it('names chords as plain seventh chords before Level 7, with tensions from it', () => {
+		for (let seed = 0; seed < 60; seed++) {
+			const early = createQuestion({ ...THEORY_DEFAULTS, exercise: 'name-chord', level: 6 }, seed);
+			if (early.kind !== 'name-chord') throw new Error('wrong kind');
+			expect(early.options.join(' ')).not.toMatch(/♯11|♭13|♭9|♯9/);
+			const late = createQuestion({ ...THEORY_DEFAULTS, exercise: 'name-chord', level: 7 }, seed);
+			if (late.kind !== 'name-chord') throw new Error('wrong kind');
+			expect(late.chord.tensions).toBe(true);
+		}
+	});
+
 	it('checks a written scale', () => {
 		const question = createQuestion(
 			{ ...THEORY_DEFAULTS, exercise: 'write-mode' },

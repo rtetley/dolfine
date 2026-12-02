@@ -14,7 +14,19 @@ export type ToneToken = 1 | 3 | 4 | 5 | 7 | 9 | 11 | 13 | 'sharp9';
 export interface ChordRef {
 	root: PitchClassName;
 	mode: ModeId;
+	/**
+	 * Whether the chord is named and voiced with its mode's tensions (Δ7(♯11), 7(♭13)…).
+	 * Without them it is the plain seventh chord, as taught before tensions are introduced.
+	 */
+	tensions?: boolean;
 }
+
+/** What decides a chord's symbol and voicing besides its root. */
+export type ChordFlavour = Pick<ChordRef, 'mode' | 'tensions'>;
+
+/** The chord's suffix, with its tensions or as a plain seventh chord. */
+export const chordSuffix = ({ mode, tensions }: ChordFlavour): string =>
+	tensions ? modeInfo(mode).chordSuffix : modeInfo(mode).seventhSuffix;
 
 export interface ChordTone {
 	token: ToneToken;
@@ -85,7 +97,7 @@ export function chordSymbol(
 	style: ChordSymbolStyle = 'jazz',
 	system: NoteNameSystem = 'letters'
 ): string {
-	return `${noteName(chord.root, system)}${formatSuffix(modeInfo(chord.mode).chordSuffix, style)}`;
+	return `${noteName(chord.root, system)}${formatSuffix(chordSuffix(chord), style)}`;
 }
 
 export function chordPitchClasses(chord: ChordRef, tokens: readonly ToneToken[]): Set<number> {

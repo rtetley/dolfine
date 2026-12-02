@@ -49,6 +49,14 @@ export const JAZZ_MAPPING: Record<Level, ExamEquivalent> = {
 	10: equivalent(m.exam_beyond_jazz_grades, m.higher_education_jazz)
 };
 
+/**
+ * Chords are plain seventh chords until this level; from it they are named and voiced with
+ * their mode's tensions, Δ7(♯11), 7(♭13) and the like.
+ */
+export const TENSIONS_FROM: Level = 7;
+
+export const hasTensions = (level: Level): boolean => level >= TENSIONS_FROM;
+
 export type AnswerFormat = 'choice' | 'naming';
 
 export interface TheoryLevel {

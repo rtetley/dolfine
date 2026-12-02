@@ -29,7 +29,7 @@ export interface SheetEntry {
 const sortAscending = (midis: readonly number[]): number[] => [...midis].sort((a, b) => a - b);
 
 export function expectedPitchClasses(chord: ChordRef, type: VoicingType): number[] {
-	const spec = voicingSpec(chord.mode, type);
+	const spec = voicingSpec(chord, type);
 	return [...spec.lh, ...spec.rh].map((token) => pitchClassOf(chordTone(chord, token).name));
 }
 
@@ -51,7 +51,7 @@ export function checkVoicing(
 		});
 		return violations;
 	}
-	const lhCount = voicingSpec(entry.chord.mode, entry.type).lh.length;
+	const lhCount = voicingSpec(entry.chord, entry.type).lh.length;
 	const rh = sorted.slice(lhCount);
 	const root = sorted[0];
 	if (rh.some((midi) => midi > LIMITS.rhTop)) {

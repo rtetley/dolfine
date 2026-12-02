@@ -41,7 +41,7 @@ test.describe('theory lessons', () => {
 		await page.getByRole('combobox', { name: 'Root' }).selectOption('A');
 		await page.getByRole('link', { name: 'See its voicings →' }).nth(4).click();
 		await expect(page).toHaveTitle('Chord voicings · D.O.lfine');
-		await expect(page.getByRole('heading', { name: 'E7(♭9 ♭13)' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'E7', exact: true })).toBeVisible();
 		await expect(page.getByRole('combobox', { name: 'Parent scale' })).toHaveValue('harmonicMinor');
 		await expect(page.getByRole('combobox', { name: 'Degree' })).toHaveValue('5');
 	});

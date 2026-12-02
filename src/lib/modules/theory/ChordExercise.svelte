@@ -5,7 +5,7 @@
 	import { playNotes } from '#lib/audio/engine.ts';
 	import ChoiceGrid from '#lib/components/ChoiceGrid.svelte';
 	import NoteInput from '#lib/components/NoteInput.svelte';
-	import { chordSymbol, formatSuffix } from '#lib/music/chords.ts';
+	import { chordSuffix, chordSymbol, formatSuffix } from '#lib/music/chords.ts';
 	import { noteName, toMidi } from '#lib/music/pitch.ts';
 	import { MODES, modeInfo, PARENT_NAMES, ROMAN } from '#lib/music/scales.ts';
 	import { checkVoicing } from '#lib/music/voiceLeading.ts';
@@ -37,8 +37,10 @@
 	const correctSymbol = $derived(chordSymbol(question.chord));
 	const displaySymbol = $derived(chordSymbol(question.chord, style, names));
 	const model = $derived(defaultVoicing(question.chord, question.type));
-	const spec = $derived(voicingSpec(question.chord.mode, question.type));
-	const suffixes = [...new Set(MODES.map((m) => m.chordSuffix))];
+	const spec = $derived(voicingSpec(question.chord, question.type));
+	const suffixes = $derived([
+		...new Set(MODES.map((m) => chordSuffix({ mode: m.id, tensions: question.chord.tensions })))
+	]);
 	const degree = $derived(Number(question.chord.mode.split(':')[1]));
 
 	const buildCheck = $derived(
@@ -50,9 +52,7 @@
 			: []
 	);
 	const nameOk = $derived(
-		format === 'choice'
-			? chosen === correctSymbol
-			: namedSuffix === MODES.find((m) => m.id === question.chord.mode)?.chordSuffix
+		format === 'choice' ? chosen === correctSymbol : namedSuffix === chordSuffix(question.chord)
 	);
 	const correct = $derived(
 		question.kind === 'name-chord'
