@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, installFakeMidi, pressKeys, seedStorage, startDrill, test } from './fixtures';
 
-const top = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.y ?? NaN;
+/** Where an element sits on the page, whatever the scroll: clicking scrolls a button into view. */
+const top = (locator: Locator): Promise<number> =>
+	locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
 
 async function start(page: Page, level: number, exercise: string): Promise<void> {
 	await installFakeMidi(page);
