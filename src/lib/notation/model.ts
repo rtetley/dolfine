@@ -3,7 +3,9 @@ import type { Meter } from '#lib/music/rhythm.ts';
 
 export type StaffClef = 'treble' | 'bass' | 'percussion';
 
-export type NoteStyle = 'correct' | 'wrong' | 'missed' | 'early' | 'late' | 'reference' | 'current';
+/** `blank` keeps a note's room in the bar but draws nothing, for an answer still to come. */
+export type NoteStyle =
+	'correct' | 'wrong' | 'missed' | 'early' | 'late' | 'reference' | 'current' | 'blank';
 
 export interface ScoreNote {
 	id: string;
@@ -111,7 +113,4 @@ export function displayAccidentals(
 
 export const timeSignatureText = (meter: Meter): string => `${meter.beats}/${meter.unit}`;
 
-export function measuresPerLine(width: number, total: number, preferred = 4): number {
-	const fit = Math.max(1, Math.floor(width / 190));
-	return Math.max(1, Math.min(preferred, fit, total));
-}
+export { measuresPerLine } from './layout';

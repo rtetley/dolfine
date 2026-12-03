@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
+	import ExerciseFrame from '#lib/components/ExerciseFrame.svelte';
 	import { chordSymbol } from '#lib/music/chords.ts';
 	import { PROGRESSION_LABELS } from '#lib/music/progressions.ts';
 	import type { ModeId } from '#lib/music/scales.ts';
 	import { settings } from '#lib/state/settings.svelte.ts';
 	import ModeAnswer from './ModeAnswer.svelte';
+	import { modeVerdict } from './verdicts';
 	import type { ContextQuestion } from './questions';
 
 	interface Props {
@@ -28,51 +30,63 @@
 	}
 </script>
 
-<p class="prompt">
-	{m.context_prompt({ progression: PROGRESSION_LABELS[question.progression.kind] })}
-</p>
+<ExerciseFrame>
+	{#snippet prompt()}
+		<p>{m.context_prompt({ progression: PROGRESSION_LABELS[question.progression.kind] })}</p>
+	{/snippet}
 
-<ol class="grid" aria-label={m.chord_grid_label()}>
-	{#each question.progression.chords as chord, i (i)}
-		<li class:target={i === question.index}>
-			<span class="symbol">
-				{chordSymbol(chord, settings.value.chordStyle, settings.noteNames)}
-			</span>
-			{#if revealed}<span class="roman">{chord.roman}</span>{/if}
-		</li>
-	{/each}
-</ol>
+	{#snippet stage()}
+		<ol class="grid" aria-label={m.chord_grid_label()}>
+			{#each question.progression.chords as chord, i (i)}
+				<li class:target={i === question.index}>
+					<span class="symbol">
+						{chordSymbol(chord, settings.value.chordStyle, settings.noteNames)}
+					</span>
+					<span class="roman" class:concealed={!revealed} aria-hidden={!revealed}>
+						{chord.roman}
+					</span>
+				</li>
+			{/each}
+		</ol>
+	{/snippet}
 
-{#if target}
-	<ModeAnswer
-		options={question.options}
-		{format}
-		value={mode}
-		correct={target.mode}
-		{revealed}
-		onchange={(m: ModeId) => (mode = m)}
-	/>
-{/if}
+	{#snippet answer()}
+		{#if target}
+			<ModeAnswer
+				options={question.options}
+				{format}
+				value={mode}
+				correct={target.mode}
+				{revealed}
+				onchange={(m: ModeId) => (mode = m)}
+			/>
+		{/if}
+	{/snippet}
 
-<div class="actions">
-	{#if !revealed}
-		<button type="button" class="primary" disabled={mode === null} onclick={check}>
-			{m.action_check()}
-		</button>
-	{:else}
-		<button type="button" class="primary" onclick={onnext}>{m.action_next_question()}</button>
-	{/if}
-</div>
+	{#snippet actions()}
+		{#if !revealed}
+			<button type="button" class="primary" disabled={mode === null} onclick={check}>
+				{m.action_check()}
+			</button>
+		{:else}
+			<button type="button" class="primary" onclick={onnext}>{m.action_next_question()}</button>
+		{/if}
+	{/snippet}
+
+	{#snippet feedback()}
+		{#if revealed && target}
+			<p class={mode === target.mode ? 'good' : 'bad'}>
+				{modeVerdict(mode, target.mode, settings.modeLanguage)}
+			</p>
+		{/if}
+	{/snippet}
+</ExerciseFrame>
 
 <style>
-	.prompt {
-		font-size: var(--step-1);
-	}
-
 	.grid {
 		list-style: none;
 		padding: 0;
-		margin: var(--space-4) 0 var(--space-5);
+		margin: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
 		border-left: 1px solid var(--ink-soft);
@@ -98,5 +112,9 @@
 	.roman {
 		font-size: var(--step--1);
 		color: var(--ink-soft);
+	}
+
+	.concealed {
+		visibility: hidden;
 	}
 </style>

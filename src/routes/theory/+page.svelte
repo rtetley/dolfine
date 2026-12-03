@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import GuideText from '#lib/components/GuideText.svelte';
 	import ModuleIntro from '#lib/components/ModuleIntro.svelte';
@@ -9,9 +10,6 @@
 	import { THEORY_GUIDES } from '#lib/content/guides.ts';
 	import type { Level } from '#lib/music/levels.ts';
 	import { newSeed } from '#lib/music/random.ts';
-	import ChordExercise from '#lib/modules/theory/ChordExercise.svelte';
-	import ContextExercise from '#lib/modules/theory/ContextExercise.svelte';
-	import ModeExercise from '#lib/modules/theory/ModeExercise.svelte';
 	import {
 		answerFormatFor,
 		createQuestion,
@@ -21,7 +19,6 @@
 		type TheoryPrefs,
 		type TheoryQuestion
 	} from '#lib/modules/theory/questions.ts';
-	import SheetExercise from '#lib/modules/theory/SheetExercise.svelte';
 	import { findDrill, openDrill, THEORY_CURRICULUM } from '#lib/progress/curriculum.ts';
 	import {
 		continueStore,
@@ -74,14 +71,29 @@
 		next();
 	}
 
-	// The exercise view's progress loads after the page, which opens on the level map.
-	const loadProgress = async () => {
-		const [bar, notice] = await Promise.all([
+	// The exercise view loads after the page, which opens on the level map, and is fetched
+	// straight away so that it never pops in under the student.
+	const loadView = async () => {
+		const [bar, notice, modes, context, sheet, chords] = await Promise.all([
 			import('#lib/components/ExerciseProgress.svelte'),
-			import('#lib/components/ProgressNotice.svelte')
+			import('#lib/components/ProgressNotice.svelte'),
+			import('#lib/modules/theory/ModeExercise.svelte'),
+			import('#lib/modules/theory/ContextExercise.svelte'),
+			import('#lib/modules/theory/SheetExercise.svelte'),
+			import('#lib/modules/theory/ChordExercise.svelte')
 		]);
-		return { ExerciseProgress: bar.default, ProgressNotice: notice.default };
+		return {
+			ExerciseProgress: bar.default,
+			ProgressNotice: notice.default,
+			ModeExercise: modes.default,
+			ContextExercise: context.default,
+			SheetExercise: sheet.default,
+			ChordExercise: chords.default
+		};
 	};
+	let pendingView: ReturnType<typeof loadView> | undefined;
+	const exerciseView = () => (pendingView ??= loadView());
+	onMount(() => void exerciseView());
 
 	// Opened from Continue on the dashboard: go straight back to an exercise.
 	onResume(() => next());
@@ -93,12 +105,12 @@
 
 <div class="page">
 	<h1>{m.nav_theory()}</h1>
-	<p class="lede">{m.theory_lede()}</p>
-	<p class="lessons-link">
-		<a href={resolve('/theory/lessons')}>{m.lessons_title()} →</a>
-	</p>
 
 	{#if !question}
+		<p class="lede">{m.theory_lede()}</p>
+		<p class="lessons-link">
+			<a href={resolve('/theory/lessons')}>{m.lessons_title()} →</a>
+		</p>
 		<ModuleIntro
 			module="theory"
 			tracks={['theory']}
@@ -163,8 +175,8 @@
 		<p class="label">
 			{m.level_heading({ level: prefs.level, detail: THEORY_EXERCISE_LABELS[prefs.exercise] })}
 		</p>
-		{#await loadProgress() then { ExerciseProgress }}
-			<ExerciseProgress
+		{#await exerciseView() then view}
+			<view.ExerciseProgress
 				track="theory"
 				level={prefs.level}
 				exercise={prefs.exercise}
@@ -174,26 +186,29 @@
 				onlevel={(level: Level) => pick(level, THEORY_CURRICULUM[level].drills[0].exercise)}
 				onlevels={() => (question = null)}
 			/>
-		{/await}
-		{#key questionKey}
-			{#if question.kind === 'name-mode' || question.kind === 'write-mode'}
-				<ModeExercise {question} {format} onnext={next} onresult={record} />
-			{:else if question.kind === 'mode-in-context'}
-				<ContextExercise {question} {format} onnext={next} onresult={record} />
-			{:else if question.kind === 'voice-leading'}
-				<SheetExercise {question} liveRules={prefs.liveRules} onnext={next} onresult={record} />
-			{:else if question.kind === 'name-chord' || question.kind === 'build-chord' || question.kind === 'voice-chord'}
-				<ChordExercise
-					{question}
-					{format}
-					liveRules={prefs.liveRules}
-					onnext={next}
-					onresult={record}
-				/>
-			{/if}
-		{/key}
-		{#await loadProgress() then { ProgressNotice }}
-			<ProgressNotice
+			{#key questionKey}
+				{#if question.kind === 'name-mode' || question.kind === 'write-mode'}
+					<view.ModeExercise {question} {format} onnext={next} onresult={record} />
+				{:else if question.kind === 'mode-in-context'}
+					<view.ContextExercise {question} {format} onnext={next} onresult={record} />
+				{:else if question.kind === 'voice-leading'}
+					<view.SheetExercise
+						{question}
+						liveRules={prefs.liveRules}
+						onnext={next}
+						onresult={record}
+					/>
+				{:else if question.kind === 'name-chord' || question.kind === 'build-chord' || question.kind === 'voice-chord'}
+					<view.ChordExercise
+						{question}
+						{format}
+						liveRules={prefs.liveRules}
+						onnext={next}
+						onresult={record}
+					/>
+				{/if}
+			{/key}
+			<view.ProgressNotice
 				track="theory"
 				level={prefs.level}
 				onlevel={(level: Level) => pick(level, THEORY_CURRICULUM[level].drills[0].exercise)}

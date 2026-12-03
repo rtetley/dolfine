@@ -3,6 +3,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
 	import { playSchedule } from '#lib/audio/engine.ts';
+	import ExerciseFrame from '#lib/components/ExerciseFrame.svelte';
 	import NoteInput from '#lib/components/NoteInput.svelte';
 	import { chordSymbol } from '#lib/music/chords.ts';
 	import { PROGRESSION_LABELS } from '#lib/music/progressions.ts';
@@ -104,81 +105,94 @@
 	}
 </script>
 
-<p class="prompt">
-	{m.sheet_prompt({ progression: PROGRESSION_LABELS[question.progression.kind] })}
-</p>
+<ExerciseFrame>
+	{#snippet prompt()}
+		<p>{m.sheet_prompt({ progression: PROGRESSION_LABELS[question.progression.kind] })}</p>
+	{/snippet}
 
-<Score score={grandStaff(columns)} preferredPerLine={4} label={m.sheet_score_label()} />
-
-{#if !done && currentEntry && currentSpec}
-	<p class="label">
-		{m.sheet_position({
-			position: position + 1,
-			total: question.entries.length,
-			symbol: symbols[position] ?? '',
-			type: currentEntry.type
-		})}
-		{currentSpec.lh.join(' ')} / {currentSpec.rh.join(' ').replace('sharp9', '♯9')}
-	</p>
-	{#each ruleIssues.messages as message (message)}<p class="bad">{message}</p>{/each}
-	<NoteInput selected={current} low={40} high={84} maxNotes={5} />
-	<div class="actions">
-		<button type="button" class="primary" disabled={current.size !== 5} onclick={confirm}>
-			{m.sheet_write_chord()}
-		</button>
-		{#if position > 0}<button type="button" onclick={undo}>{m.sheet_undo()}</button>{/if}
-	</div>
-{:else}
-	<div class="actions">
-		{#if !checked}
-			<button type="button" class="primary" onclick={check}>
-				{m.sheet_check()}
-			</button>
-			<button type="button" onclick={undo}>{m.sheet_undo()}</button>
+	{#snippet stage()}
+		{#if checked && showModel}
+			<Score score={grandStaff(modelColumns)} preferredPerLine={4} label={m.sheet_model_label()} />
 		{:else}
-			<button type="button" class="primary" onclick={onnext}>{m.sheet_next()}</button>
-			<button type="button" onclick={() => (showModel = !showModel)}>
-				{showModel ? m.sheet_hide_model() : m.sheet_show_model()}
+			<Score score={grandStaff(columns)} preferredPerLine={4} label={m.sheet_score_label()} />
+		{/if}
+	{/snippet}
+
+	{#snippet answer()}
+		<p class="label position">
+			{#if !done && currentEntry && currentSpec}
+				{m.sheet_position({
+					position: position + 1,
+					total: question.entries.length,
+					symbol: symbols[position] ?? '',
+					type: currentEntry.type
+				})}
+				{currentSpec.lh.join(' ')} / {currentSpec.rh.join(' ').replace('sharp9', '♯9')}
+			{/if}
+		</p>
+		<NoteInput selected={current} low={40} high={84} maxNotes={5} disabled={done} />
+	{/snippet}
+
+	{#snippet actions()}
+		{#if !done}
+			<button type="button" class="primary" disabled={current.size !== 5} onclick={confirm}>
+				{m.sheet_write_chord()}
+			</button>
+			<button type="button" disabled={position === 0} onclick={undo}>{m.sheet_undo()}</button>
+		{:else}
+			{#if !checked}
+				<button type="button" class="primary" onclick={check}>{m.sheet_check()}</button>
+				<button type="button" onclick={undo}>{m.sheet_undo()}</button>
+			{:else}
+				<button type="button" class="primary" onclick={onnext}>{m.sheet_next()}</button>
+				<button type="button" onclick={() => (showModel = !showModel)}>
+					{showModel ? m.sheet_hide_model() : m.sheet_show_model()}
+				</button>
+			{/if}
+			<button type="button" disabled={clip.playing} onclick={() => void play(answers)}>
+				{m.sheet_play_yours()}
+			</button>
+			<button
+				type="button"
+				disabled={clip.playing}
+				onclick={() => void play(question.model.map((v) => v.midis))}
+			>
+				{m.sheet_play_model()}
 			</button>
 		{/if}
-		<button type="button" disabled={clip.playing} onclick={() => void play(answers)}>
-			{m.sheet_play_yours()}
-		</button>
-		<button
-			type="button"
-			disabled={clip.playing}
-			onclick={() => void play(question.model.map((v) => v.midis))}
-		>
-			{m.sheet_play_model()}
-		</button>
-	</div>
-	{#if checked}
-		{#if violations.length === 0}
-			<p class="good">{m.sheet_clean()}</p>
-		{:else}
-			<ul class="violations">
-				{#each violations as violation, i (i)}
-					<li class="bad">
-						{m.sheet_violation({
-							position: violation.chordIndex + 1,
-							symbol: symbols[violation.chordIndex] ?? '',
-							message: violation.message
-						})}
-					</li>
-				{/each}
-			</ul>
+	{/snippet}
+
+	{#snippet feedback()}
+		{#if !done}
+			{#each ruleIssues.messages as message (message)}<p class="bad">{message}</p>{/each}
+		{:else if checked}
+			{#if violations.length === 0}
+				<p class="good">{m.sheet_clean()}</p>
+			{:else}
+				<ul class="violations">
+					{#each violations as violation, i (i)}
+						<li class="bad">
+							{m.sheet_violation({
+								position: violation.chordIndex + 1,
+								symbol: symbols[violation.chordIndex] ?? '',
+								message: violation.message
+							})}
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		{/if}
-		{#if showModel}<Score score={grandStaff(modelColumns)} label={m.sheet_model_label()} />{/if}
-	{/if}
-{/if}
+	{/snippet}
+</ExerciseFrame>
 
 <style>
-	.prompt {
-		font-size: var(--step-1);
-		max-width: var(--measure);
+	.position {
+		margin: 0;
+		min-height: calc(var(--step--1) * var(--leading));
 	}
 
 	.violations {
+		margin: 0;
 		padding-left: var(--space-4);
 	}
 </style>

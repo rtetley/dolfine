@@ -27,6 +27,8 @@ export interface SheetColumn {
 	label: string;
 	lhCount?: number;
 	pitchStyles?: readonly (NoteStyle | undefined)[];
+	/** Holds the column's room with nothing drawn in it, for an answer still to come. */
+	blank?: boolean;
 }
 
 interface Hand {
@@ -52,7 +54,7 @@ function splitHands(column: SheetColumn): { upper: Hand; lower: Hand } {
 	return { upper, lower };
 }
 
-const handNote = (id: string, hand: Hand | undefined, above?: string): ScoreNote => {
+const handNote = (id: string, hand: Hand | undefined, above?: string, blank = false): ScoreNote => {
 	const pitches = hand?.pitches ?? [];
 	const styles = hand?.styles ?? [];
 	return {
@@ -61,6 +63,7 @@ const handNote = (id: string, hand: Hand | undefined, above?: string): ScoreNote
 		rest: pitches.length === 0,
 		pitches,
 		above,
+		style: blank ? 'blank' : undefined,
 		keyStyles: styles.some(Boolean) ? styles : undefined
 	};
 };
@@ -72,12 +75,14 @@ export function grandStaff(columns: readonly SheetColumn[]): Score {
 			{
 				clef: 'treble',
 				measures: columns.map((column, i) => [
-					handNote(`${column.id}t`, hands[i]?.upper, column.label || undefined)
+					handNote(`${column.id}t`, hands[i]?.upper, column.label || undefined, column.blank)
 				])
 			},
 			{
 				clef: 'bass',
-				measures: columns.map((column, i) => [handNote(`${column.id}b`, hands[i]?.lower)])
+				measures: columns.map((column, i) => [
+					handNote(`${column.id}b`, hands[i]?.lower, undefined, column.blank)
+				])
 			}
 		]
 	};

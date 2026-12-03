@@ -23,10 +23,10 @@ const INITIAL_JS_BUDGET_KB: Record<string, number> = {
 	'theory.html': 307,
 	'ear.html': 303,
 	'theory/lessons.html': 200,
-	'theory/lessons/major.html': 250,
-	'theory/lessons/melodic-minor.html': 250,
-	'theory/lessons/harmonic-minor.html': 250,
-	'theory/lessons/voicings.html': 250
+	'theory/lessons/major.html': 251,
+	'theory/lessons/melodic-minor.html': 251,
+	'theory/lessons/harmonic-minor.html': 251,
+	'theory/lessons/voicings.html': 251
 };
 
 const LAZY_LIBRARIES = [

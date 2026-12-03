@@ -196,6 +196,11 @@ hr {
 	color: var(--bad);
 }
 
+.hint {
+	color: var(--ink-soft);
+	font-style: italic;
+}
+
 .visually-hidden {
 	position: absolute;
 	width: 1px;

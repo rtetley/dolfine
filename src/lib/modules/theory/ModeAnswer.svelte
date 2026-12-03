@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/i18n.ts';
-	import ChoiceGrid from '#lib/components/ChoiceGrid.svelte';
 	import { MODES, type ModeId, modeLabel, PARENT_NAMES } from '#lib/music/scales.ts';
+	import ChoiceGrid from '#lib/components/ChoiceGrid.svelte';
 	import { settings } from '#lib/state/settings.svelte.ts';
 
 	interface Props {
@@ -45,11 +45,4 @@
 			{/each}
 		</select>
 	</label>
-	{#if revealed}
-		<p class={value === correct ? 'good' : 'bad'}>
-			{value === correct
-				? m.feedback_right()
-				: m.mode_answer({ mode: modeLabel(correct, language) })}
-		</p>
-	{/if}
 {/if}

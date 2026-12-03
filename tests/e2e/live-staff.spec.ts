@@ -61,7 +61,7 @@ test.describe('live staff', () => {
 		await start(page, 'Voice the chord', false);
 		await pressKeys(page, [40, 43, 83]);
 		await expect(noteheads(page, 'Your chord')).toHaveCount(3);
-		await expect(page.locator('.live .bad')).toHaveCount(0);
+		await expect(page.locator('.feedback .bad')).toHaveCount(0);
 	});
 
 	test('the chord being written appears in the voice-leading sheet', async ({ page }) => {

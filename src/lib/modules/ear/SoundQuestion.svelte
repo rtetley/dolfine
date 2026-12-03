@@ -5,6 +5,7 @@
 	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
 	import { now, playArpeggio, playNotes } from '#lib/audio/engine.ts';
 	import ChoiceGrid from '#lib/components/ChoiceGrid.svelte';
+	import ExerciseFrame from '#lib/components/ExerciseFrame.svelte';
 	import NoteInput from '#lib/components/NoteInput.svelte';
 	import { type AnswerSound, answerSound, questionSound } from './answerSound';
 	import { scheduleSounds } from './playback';
@@ -38,7 +39,7 @@
 	const answerLabel = $derived(question.options.find((o) => o.id === question.answer)?.label ?? '');
 	const chosenLabel = $derived(question.options.find((o) => o.id === chosen)?.label ?? '');
 	const chosenSound = $derived(chosen === null ? null : answerSound(question, chosen));
-	const prompt = $derived(
+	const promptText = $derived(
 		question.kind === 'intervals'
 			? m.ear_prompt_interval()
 			: question.kind === 'chords'
@@ -72,89 +73,91 @@
 	}
 </script>
 
-<p class="prompt">{prompt}</p>
-<div class="actions">
-	<button type="button" disabled={clip.playing} onclick={() => void play()}>
-		{m.action_replay()}
-	</button>
-	{#if question.kind !== 'intervals'}<button
-			type="button"
-			disabled={clip.playing}
-			onclick={() => void arpeggiate()}
-		>
-			{m.arpeggiate()}
-		</button>{/if}
-</div>
+<ExerciseFrame>
+	{#snippet prompt()}
+		<p>{promptText}</p>
+	{/snippet}
 
-{#if effectiveFormat === 'play'}
-	<NoteInput selected={played} low={36} high={84} disabled={revealed} maxNotes={8} />
-{:else if effectiveFormat === 'choice'}
-	<ChoiceGrid
-		choices={question.options}
-		selected={chosen}
-		correctId={question.answer}
-		{revealed}
-		onchoose={(id: string) => (chosen = id)}
-	/>
-{:else}
-	<label class="field">
-		<span class="label">{m.your_answer_label()}</span>
-		<select
-			value={chosen ?? ''}
-			disabled={revealed}
-			onchange={(e) => (chosen = e.currentTarget.value)}
-		>
-			<option value="" disabled>{m.name_it_placeholder()}</option>
-			{#each [...question.options].sort( (a, b) => a.label.localeCompare(b.label) ) as option (option.id)}
-				<option value={option.id}>{option.label}</option>
-			{/each}
-		</select>
-	</label>
-{/if}
-
-<div class="actions">
-	{#if !revealed}
-		<button
-			type="button"
-			class="primary"
-			disabled={effectiveFormat === 'play' ? played.size === 0 : chosen === null}
-			onclick={check}
-		>
-			{m.action_check()}
-		</button>
-	{:else}
-		<button type="button" class="primary" onclick={onnext}>{m.action_next()}</button>
+	{#snippet answer()}
 		{#if effectiveFormat === 'play'}
-			<button type="button" disabled={clip.playing} onclick={() => void compare()}>
-				{m.yours_then_real()}
-			</button>
-		{:else if !correct && chosenSound}
-			<button type="button" disabled={clip.playing} onclick={() => void playAnswer(chosenSound)}>
-				{m.hear_your_answer({ answer: chosenLabel })}
-			</button>
-			<button type="button" disabled={clip.playing} onclick={() => void play()}>
-				{m.hear_right_answer({ answer: answerLabel })}
-			</button>
+			<NoteInput selected={played} low={36} high={84} disabled={revealed} maxNotes={8} />
+		{:else if effectiveFormat === 'choice'}
+			<ChoiceGrid
+				choices={question.options}
+				selected={chosen}
+				correctId={question.answer}
+				{revealed}
+				onchoose={(id: string) => (chosen = id)}
+			/>
+		{:else}
+			<label class="field">
+				<span class="label">{m.your_answer_label()}</span>
+				<select
+					value={chosen ?? ''}
+					disabled={revealed}
+					onchange={(e) => (chosen = e.currentTarget.value)}
+				>
+					<option value="" disabled>{m.name_it_placeholder()}</option>
+					{#each [...question.options].sort( (a, b) => a.label.localeCompare(b.label) ) as option (option.id)}
+						<option value={option.id}>{option.label}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
+	{/snippet}
+
+	{#snippet actions()}
+		{#if !revealed}
 			<button
 				type="button"
-				disabled={clip.playing}
-				onclick={() => void playAnswer(chosenSound, questionSound(question))}
+				class="primary"
+				disabled={effectiveFormat === 'play' ? played.size === 0 : chosen === null}
+				onclick={check}
 			>
-				{m.yours_then_real()}
+				{m.action_check()}
 			</button>
+			<button type="button" disabled={clip.playing} onclick={() => void play()}>
+				{m.action_replay()}
+			</button>
+			{#if question.kind !== 'intervals'}
+				<button type="button" disabled={clip.playing} onclick={() => void arpeggiate()}>
+					{m.arpeggiate()}
+				</button>
+			{/if}
+		{:else}
+			<button type="button" class="primary" onclick={onnext}>{m.action_next()}</button>
+			{#if effectiveFormat === 'play'}
+				<button type="button" disabled={clip.playing} onclick={() => void compare()}>
+					{m.yours_then_real()}
+				</button>
+			{:else if !correct && chosenSound}
+				<button type="button" disabled={clip.playing} onclick={() => void playAnswer(chosenSound)}>
+					{m.hear_your_answer({ answer: chosenLabel })}
+				</button>
+				<button type="button" disabled={clip.playing} onclick={() => void play()}>
+					{m.hear_right_answer({ answer: answerLabel })}
+				</button>
+				<button
+					type="button"
+					disabled={clip.playing}
+					onclick={() => void playAnswer(chosenSound, questionSound(question))}
+				>
+					{m.yours_then_real()}
+				</button>
+			{:else}
+				<button type="button" disabled={clip.playing} onclick={() => void play()}>
+					{m.action_replay()}
+				</button>
+			{/if}
 		{/if}
-	{/if}
-</div>
+	{/snippet}
 
-{#if revealed}
-	<p class={correct ? 'good' : 'bad'}>
-		{`${correct ? m.feedback_right() : m.feedback_wrong()} ${m.feedback_it_was()}`}
-		<strong>{answerLabel}</strong>.
-	</p>
-{/if}
-
-<style>
-	.prompt {
-		font-size: var(--step-1);
-	}
-</style>
+	{#snippet feedback()}
+		{#if revealed}
+			<p class={correct ? 'good' : 'bad'}>
+				{`${correct ? m.feedback_right() : m.feedback_wrong()} ${m.feedback_it_was()}`}
+				<strong>{answerLabel}</strong>.
+			</p>
+		{/if}
+	{/snippet}
+</ExerciseFrame>
