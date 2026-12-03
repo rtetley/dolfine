@@ -17,13 +17,13 @@ import { vexAccidental, vexKey } from '#lib/music/pitch.ts';
 import {
 	displayAccidentals,
 	expandMeasure,
-	measuresPerLine,
 	type NoteStyle,
 	type RenderableNote,
 	type Score,
 	type StaffClef,
 	timeSignatureText
 } from './model';
+import { PART_HEIGHT, SIDE_PADDING, scoreLines, TOP_PADDING } from './layout';
 
 export interface NoteLayout {
 	id: string;
@@ -59,11 +59,7 @@ export const notationFontsReady: Promise<void> = Promise.all(
 	NOTATION_FONTS.map((font) => document.fonts.load(font, '♭♯♮'))
 ).then(() => undefined);
 
-const PART_HEIGHT = 96;
-const SYSTEM_GAP = 36;
-const TOP_PADDING = 34;
 const CURSOR_OVERHANG = 10;
-const SIDE_PADDING = 10;
 const REST_KEYS: Record<StaffClef, string> = { treble: 'b/4', bass: 'd/3', percussion: 'b/4' };
 
 function cssValue(element: HTMLElement, name: string, fallback: string): string {
@@ -80,7 +76,8 @@ function styleColors(element: HTMLElement): Record<NoteStyle | 'ink', string> {
 		early: cssValue(element, '--early', '#3f5f86'),
 		late: cssValue(element, '--late', '#a8752a'),
 		reference: cssValue(element, '--accent', '#8a3b2e'),
-		current: cssValue(element, '--accent', '#8a3b2e')
+		current: cssValue(element, '--accent', '#8a3b2e'),
+		blank: 'transparent'
 	};
 }
 
@@ -143,14 +140,11 @@ export function renderScore(
 	const colors = styleColors(container);
 	const textFont = cssValue(container, '--serif', 'serif');
 	const measureCount = Math.max(0, ...score.parts.map((part) => part.measures.length));
-	const perLine = measuresPerLine(
-		options.width - SIDE_PADDING * 2,
-		Math.max(measureCount, 1),
+	const { perLine, lineCount, systemHeight, height } = scoreLines(
+		score,
+		options.width,
 		options.preferredPerLine
 	);
-	const lineCount = Math.max(1, Math.ceil(measureCount / perLine));
-	const systemHeight = score.parts.length * PART_HEIGHT + SYSTEM_GAP;
-	const height = TOP_PADDING + lineCount * systemHeight;
 
 	const renderer = new Renderer(container as HTMLDivElement, Renderer.Backends.SVG);
 	renderer.resize(options.width, height);
@@ -280,6 +274,7 @@ export function renderScore(
 						part
 					});
 					drawTie(context, partStates[part], staveNote, note, isFirst && i === 0);
+					if (note.style === 'blank') staveNote.getSVGElement()?.remove();
 				});
 			});
 			x += width;

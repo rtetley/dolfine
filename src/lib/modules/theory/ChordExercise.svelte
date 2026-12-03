@@ -95,7 +95,7 @@
 				lhCount: !revealed && entered.size > (handSplit ?? 0) ? handSplit : undefined,
 				flagged: revealed ? undefined : ruleIssues.flagged
 			}),
-			revealed ? modelColumn : { ...modelColumn, pitches: [] }
+			revealed ? modelColumn : { ...modelColumn, pitches: [], blank: true }
 		])
 	);
 

@@ -17,6 +17,9 @@ test.describe('steady exercise screen', () => {
 	}) => {
 		await start(page, 3, 'Voice the chord');
 		await pressKeys(page, [48, 55, 60, 64, 67]);
+		await expect(
+			page.getByRole('figure', { name: 'Your chord' }).locator('.vf-notehead')
+		).toHaveCount(5);
 		const check = page.getByRole('button', { name: 'Check' });
 		const before = await top(check);
 		const staffBefore = await top(page.getByRole('figure', { name: 'Your chord' }));
