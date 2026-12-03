@@ -5,11 +5,38 @@ import type { SightReadingDrill } from '#lib/music/sightReadingLevels.ts';
 /** The words of the sight-reading ladder, loaded with it rather than with the page. */
 
 export const SIGHT_READING_DRILL_LABELS: Record<SightReadingDrill, string> = {
-	get focus() {
-		return m.sight_drill_focus();
+	get anchors() {
+		return m.sight_drill_anchors();
 	},
-	get review() {
-		return m.sight_drill_review();
+	get landmarks() {
+		return m.sight_drill_landmarks();
+	},
+	get stepsAbove() {
+		return m.sight_drill_steps_above();
+	},
+	get stepsBelow() {
+		return m.sight_drill_steps_below();
+	},
+	get neighbours() {
+		return m.sight_drill_neighbours();
+	},
+	get thirdsAbove() {
+		return m.sight_drill_thirds_above();
+	},
+	get thirdsBelow() {
+		return m.sight_drill_thirds_below();
+	},
+	get allNotes() {
+		return m.sight_drill_all_notes();
+	},
+	get at60() {
+		return m.sight_drill_tempo({ tempo: 60 });
+	},
+	get at80() {
+		return m.sight_drill_tempo({ tempo: 80 });
+	},
+	get at100() {
+		return m.sight_drill_tempo({ tempo: 100 });
 	},
 	get dotted() {
 		return m.sight_drill_dotted();
@@ -19,6 +46,12 @@ export const SIGHT_READING_DRILL_LABELS: Record<SightReadingDrill, string> = {
 	},
 	get compound() {
 		return m.sight_drill_compound();
+	},
+	get review() {
+		return m.sight_drill_review();
+	},
+	get together() {
+		return m.sight_drill_together();
 	}
 };
 
@@ -35,5 +68,27 @@ const STAGE_ABOUT: Record<Level, () => string> = {
 	10: m.sight_stage_about_10
 };
 
-/** What each level trains, in a sentence, as the method would introduce it. */
+/** What each level trains, in a sentence. */
 export const stageAbout = (level: Level): string => STAGE_ABOUT[level]();
+
+const DRILL_ABOUT: Record<SightReadingDrill, () => string> = {
+	anchors: m.sight_about_anchors,
+	landmarks: m.sight_about_landmarks,
+	stepsAbove: m.sight_about_steps_above,
+	stepsBelow: m.sight_about_steps_below,
+	neighbours: m.sight_about_neighbours,
+	thirdsAbove: m.sight_about_thirds_above,
+	thirdsBelow: m.sight_about_thirds_below,
+	allNotes: m.sight_about_all_notes,
+	at60: m.sight_about_at60,
+	at80: m.sight_about_at80,
+	at100: m.sight_about_at100,
+	dotted: m.sight_about_dotted,
+	syncopation: m.sight_about_syncopation,
+	compound: m.sight_about_compound,
+	review: m.sight_about_review,
+	together: m.sight_about_together
+};
+
+/** What to look for in one exercise, read before it starts: the tutorial's steps between runs. */
+export const drillAbout = (drill: SightReadingDrill): string => DRILL_ABOUT[drill]();

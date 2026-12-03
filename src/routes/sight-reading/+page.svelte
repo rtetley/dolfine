@@ -165,7 +165,7 @@
 		{/await}
 		<Setup {prefs} onchange={updatePrefs} onstart={() => start()} />
 		<GuideText guide={SIGHT_READING_GUIDES.intro} open />
-		<GuideText guide={SIGHT_READING_GUIDES.dandelot} open={prefs.level <= 3} />
+		<GuideText guide={SIGHT_READING_GUIDES.landmarks} open={prefs.level <= 3} />
 		<GuideText guide={SIGHT_READING_GUIDES.technique} />
 		<GuideText guide={SIGHT_READING_GUIDES.modes} />
 	{:else if exercise}
@@ -177,7 +177,8 @@
 				view === 'practice' ? 'practice' : 'performance'
 			)}
 		</p>
-		{#await loadNotice() then { ExerciseProgress, SIGHT_READING_DRILL_LABELS }}
+		{#await loadNotice() then { ExerciseProgress, SIGHT_READING_DRILL_LABELS, drillAbout }}
+			<p class="drill-about">{drillAbout(prefs.exercise)}</p>
 			<ExerciseProgress
 				track="sight-reading"
 				level={prefs.level}
@@ -237,6 +238,11 @@
 <style>
 	.summary {
 		margin-bottom: var(--space-2);
+	}
+
+	.drill-about {
+		max-width: var(--measure);
+		margin: 0 0 var(--space-2);
 	}
 
 	.note {

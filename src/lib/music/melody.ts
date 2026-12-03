@@ -46,7 +46,7 @@ export interface MelodySettings {
 	pool?: readonly string[];
 	/** Only these moves, in scale steps (3 = a fourth … 7 = an octave), instead of steps and leaps. */
 	moves?: readonly number[];
-	/** Every note the same value, as in Dandelot's exercises. */
+	/** Every note the same value, so the eye learns one value at a time. */
 	uniform?: UniformValue;
 }
 

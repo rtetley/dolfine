@@ -399,28 +399,31 @@ describe('sight-reading ladder', () => {
 			today: '2026-11-26'
 		}).state;
 
-	it('leaves the tutorial after two passing runs among three', () => {
-		const once = run(emptyProgress(), 1, 'focus', true);
+	it('leaves a tutorial level after two passing runs among three on each step', () => {
+		const once = run(emptyProgress(), 1, 'anchors', true);
 		expect(trackOf(once, 'sight-reading').unlocked).toBe(1);
-		const twice = run(run(once, 1, 'focus', false), 1, 'focus', true);
-		expect(trackOf(twice, 'sight-reading').unlocked).toBe(2);
+		const twice = run(run(once, 1, 'anchors', false), 1, 'anchors', true);
+		expect(trackOf(twice, 'sight-reading').unlocked).toBe(1);
+		const done = run(run(twice, 1, 'landmarks', true), 1, 'landmarks', true);
+		expect(trackOf(done, 'sight-reading').unlocked).toBe(2);
 	});
 
-	it('opens the next level after four passing runs among five on every drill', () => {
-		let state = placeOnLevel(emptyProgress(), 'sight-reading', 2);
-		for (const passed of [true, true, false, true, true]) state = run(state, 2, 'focus', passed);
-		expect(moduleStanding(state, 'sight-reading', 2).passed).toBe(false);
-		for (const passed of [true, true, true]) state = run(state, 2, 'review', passed);
-		expect(trackOf(state, 'sight-reading').unlocked).toBe(2);
-		state = run(state, 2, 'review', true);
-		expect(trackOf(state, 'sight-reading').unlocked).toBe(3);
+	it('opens the next level after four passing runs among five at every tempo', () => {
+		let state = placeOnLevel(emptyProgress(), 'sight-reading', 4);
+		for (const passed of [true, true, false, true, true]) state = run(state, 4, 'at60', passed);
+		for (const passed of [true, true, true, true]) state = run(state, 4, 'at80', passed);
+		expect(moduleStanding(state, 'sight-reading', 4).passed).toBe(false);
+		for (const passed of [true, true, true]) state = run(state, 4, 'at100', passed);
+		expect(trackOf(state, 'sight-reading').unlocked).toBe(4);
+		state = run(state, 4, 'at100', true);
+		expect(trackOf(state, 'sight-reading').unlocked).toBe(5);
 	});
 
 	it('only looks at the last five runs', () => {
-		let state = placeOnLevel(emptyProgress(), 'sight-reading', 3);
+		let state = placeOnLevel(emptyProgress(), 'sight-reading', 5);
 		for (const passed of [true, true, true, true, false, false])
-			state = run(state, 3, 'focus', passed);
-		const standing = moduleStanding(state, 'sight-reading', 3).drills[0];
+			state = run(state, 5, 'at60', passed);
+		const standing = moduleStanding(state, 'sight-reading', 5).drills[0];
 		expect(standing).toMatchObject({ recentCorrect: 3, required: 4, window: 5, passed: false });
 	});
 });

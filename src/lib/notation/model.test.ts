@@ -47,4 +47,10 @@ describe('measuresPerLine', () => {
 		expect(measuresPerLine(400, 8)).toBe(2);
 		expect(measuresPerLine(1000, 3)).toBe(3);
 	});
+
+	it('groups bars by 1, 2 or 4 to a line, never 3', () => {
+		expect(measuresPerLine(600, 8)).toBe(2);
+		expect(measuresPerLine(1000, 12, 3)).toBe(2);
+		expect(measuresPerLine(150, 8)).toBe(1);
+	});
 });
