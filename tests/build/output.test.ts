@@ -18,7 +18,7 @@ const INITIAL_JS_BUDGET_KB: Record<string, number> = {
 	'index.html': 230,
 	'settings.html': 180,
 	'progress.html': 190,
-	'sight-reading.html': 283,
+	'sight-reading.html': 284,
 	'rhythm.html': 260,
 	'theory.html': 307,
 	'ear.html': 303,

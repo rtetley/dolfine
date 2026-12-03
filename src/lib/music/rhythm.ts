@@ -27,7 +27,7 @@ export type RhythmFeature =
 	| 'ties'
 	| 'sixteenthTriplets';
 
-/** The single note value of a Dandelot-style exercise, where every note is the same length. */
+/** The single note value of a uniform reading exercise, where every note is the same length. */
 export type UniformValue = 'eighths' | 'triplets' | 'sixteenths' | 'sixteenthTriplets';
 
 export const METER_2_4: Meter = { beats: 2, unit: 4 };
@@ -169,7 +169,7 @@ const UNIFORM_NOTES: Record<UniformValue, () => RhythmEvent> = {
 };
 
 /**
- * Every note the same value, as in Dandelot's reading exercises; the last bar closes on a note
+ * Every note the same value, as in the first reading exercises of each value; the last bar closes on a note
  * held for its final beat. Triplets fill whole beats, so the meter must have quarter-note beats.
  */
 export function uniformRhythm(meter: Meter, bars: number, value: UniformValue): RhythmEvent[][] {

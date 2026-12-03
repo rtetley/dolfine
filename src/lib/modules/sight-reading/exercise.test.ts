@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Level } from '#lib/music/levels.ts';
+import { type Level, LEVELS } from '#lib/music/levels.ts';
 import {
 	drillsAt,
 	LANDMARKS,
@@ -58,7 +58,7 @@ describe('exerciseSummary', () => {
 	});
 });
 
-describe('Dandelot levels', () => {
+describe('sight-reading levels', () => {
 	const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 	const notesOf = (
 		level: Level,
@@ -78,67 +78,110 @@ describe('Dandelot levels', () => {
 			)
 		);
 
-	it('reads only the landmarks at level 1, on either clef, in C', () => {
-		expect([...positions(1, 'focus', 'treble')].sort()).toEqual(['C4', 'C5', 'G4', 'G5']);
-		expect([...positions(1, 'focus', 'bass')].every((p) => LANDMARKS.bass.includes(p))).toBe(true);
-		expect(notesOf(1, 'focus').run.key.fifths).toBe(0);
-	});
-
-	it('adds the neighbours at level 2, and the thirds but not the neighbours at level 3', () => {
-		const neighbours = positions(2, 'focus', 'treble');
-		expect([...neighbours].every((p) => pitchPool('treble', 'neighbours').includes(p))).toBe(true);
-		expect(neighbours.has('D4') || neighbours.has('F4') || neighbours.has('A4')).toBe(true);
-		const thirds = positions(3, 'focus', 'treble');
-		expect([...thirds].every((p) => pitchPool('treble', 'thirds').includes(p))).toBe(true);
-		expect(thirds.has('D4') || thirds.has('F4')).toBe(false);
-		expect(pitchPool('treble', 'thirds')).toEqual(expect.arrayContaining(['A3', 'E4', 'B4']));
-	});
-
-	it('moves only by fourths, fifths, sixths and octaves at level 4', () => {
-		for (const seed of SEEDS) {
-			const { notes } = notesOf(4, 'focus', 'treble', seed);
-			const steps = notes.map(
-				(note) => (note.pitch?.octave ?? 0) * 7 + 'CDEFGAB'.indexOf(note.pitch?.letter ?? 'C')
-			);
-			// The last note may step to the tonic to close the phrase.
-			for (let i = 1; i < steps.length - 1; i++) {
-				expect([3, 4, 5, 7]).toContain(Math.abs(steps[i] - steps[i - 1]));
-			}
-		}
+	it('starts the tutorial on the clef’s note and middle C, then every landmark, in C', () => {
+		expect([...positions(1, 'anchors', 'treble')].sort()).toEqual(['C4', 'G4']);
+		expect([...positions(1, 'anchors', 'bass')].sort()).toEqual(['C4', 'F3']);
+		expect([...positions(1, 'landmarks', 'treble')].sort()).toEqual(['C4', 'C5', 'G4', 'G5']);
+		expect([...positions(1, 'landmarks', 'bass')].every((p) => LANDMARKS.bass.includes(p))).toBe(
+			true
+		);
+		expect(notesOf(1, 'anchors').run.key.fifths).toBe(0);
 	});
 
 	it.each([
-		[5, 6, false],
-		[6, 4, true],
-		[7, 3, false],
-		[8, 2, true]
+		[2, 'stepsAbove', ['D4', 'A4', 'D5', 'A5']],
+		[2, 'stepsBelow', ['B3', 'F4', 'B4', 'F5']],
+		[3, 'thirdsAbove', ['E4', 'B4', 'E5', 'B5']],
+		[3, 'thirdsBelow', ['A3', 'E4', 'A4', 'E5']]
+	] as const)('level %i · %s adds only those notes to the landmarks', (level, drill, added) => {
+		const read = positions(level, drill, 'treble');
+		const allowed = [...LANDMARKS.treble, ...added];
+		expect([...read].every((p) => allowed.includes(p))).toBe(true);
+		expect(added.some((p) => read.has(p))).toBe(true);
+	});
+
+	it('reaches every note around the treble staff by the end of the tutorial', () => {
+		expect([...pitchPool('treble', 'near')].sort()).toEqual(
+			[
+				'A3',
+				'B3',
+				'C4',
+				'D4',
+				'E4',
+				'F4',
+				'G4',
+				'A4',
+				'B4',
+				'C5',
+				'D5',
+				'E5',
+				'F5',
+				'G5',
+				'A5',
+				'B5'
+			].sort()
+		);
+	});
+
+	it.each([
+		[4, 6, false],
+		[5, 4, true],
+		[6, 3, false],
+		[7, 2, true]
 	] as const)(
 		'level %i reads one value, %i ticks, before a held last note',
 		(level, ticks, triplet) => {
-			for (const seed of SEEDS) {
-				const { notes } = notesOf(level, 'focus', 'treble', seed);
-				notes.slice(0, -1).forEach((note) => {
-					expect(note.ticks).toBe(ticks);
-					expect(Boolean(note.triplet)).toBe(triplet);
-				});
+			for (const drill of ['at60', 'at80', 'at100'] as const) {
+				for (const seed of SEEDS) {
+					const { notes } = notesOf(level, drill, 'treble', seed);
+					notes.slice(0, -1).forEach((note) => {
+						expect(note.ticks).toBe(ticks);
+						expect(Boolean(note.triplet)).toBe(triplet);
+					});
+				}
 			}
 		}
 	);
 
+	it.each([4, 5, 6, 7] as const)('level %i goes from 60 up to 100 beats a minute', (level) => {
+		expect(drillsAt(level)).toEqual(['at60', 'at80', 'at100']);
+		expect(drillsAt(level).map((drill) => readingContent(level, drill).tempo)).toEqual([
+			60, 80, 100
+		]);
+	});
+
+	it.each([
+		[4, 2],
+		[5, 3],
+		[6, 4],
+		[7, 6]
+	] as const)('level %i keeps a note on time for its own beat only', (level, perBeat) => {
+		for (const drill of drillsAt(level)) {
+			const { tempo, toleranceMs } = readingContent(level, drill);
+			expect(toleranceMs * 2).toBeLessThan(60000 / tempo / perBeat);
+		}
+	});
+
+	it.each(LEVELS)('level %i writes 8, 12 or 16 bars', (level) => {
+		for (const drill of drillsAt(level)) {
+			expect([8, 12, 16]).toContain(readingContent(level, drill).bars);
+		}
+	});
+
 	it('keeps triplets in simple time when 6/8 is chosen in the options', () => {
 		const run = createExercise(
-			{ ...SIGHT_READING_DEFAULTS, level: 6, exercise: 'focus', meter: '6/8' },
+			{ ...SIGHT_READING_DEFAULTS, level: 5, exercise: 'at60', meter: '6/8' },
 			3
 		);
 		expect(run.meter.unit).toBe(4);
-		expect(createExercise({ ...SIGHT_READING_DEFAULTS, level: 5, meter: '6/8' }, 3).meter).toEqual({
-			beats: 6,
-			unit: 8
-		});
+		expect(
+			createExercise({ ...SIGHT_READING_DEFAULTS, level: 4, exercise: 'at60', meter: '6/8' }, 3)
+				.meter
+		).toEqual({ beats: 6, unit: 8 });
 	});
 
 	it('falls back to the level’s first drill when the saved one isn’t graded there', () => {
-		expect(readingContent(1, 'review')).toBe(readingContent(1, 'focus'));
-		expect(drillsAt(9)).toEqual(['dotted', 'syncopation', 'compound', 'review']);
+		expect(readingContent(1, 'review')).toBe(readingContent(1, 'anchors'));
+		expect(drillsAt(8)).toEqual(['dotted', 'syncopation', 'compound', 'review']);
 	});
 });

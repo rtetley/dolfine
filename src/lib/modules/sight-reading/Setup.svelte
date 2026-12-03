@@ -6,6 +6,7 @@
 	import { voiceProfile } from '#lib/state/voiceProfile.svelte.ts';
 	import {
 		type AnswerInput,
+		BAR_CHOICES,
 		type KeyModeChoice,
 		METER_OPTIONS,
 		type MetronomeChoice,
@@ -163,7 +164,7 @@
 				value={prefs.bars}
 				onchange={(e) => onchange({ bars: Number(e.currentTarget.value) })}
 			>
-				{#each [0, 4, 8, 16] as bars (bars)}
+				{#each [0, ...BAR_CHOICES] as bars (bars)}
 					<option value={bars}>{bars === 0 ? m.from_level() : bars}</option>
 				{/each}
 			</select>

@@ -210,17 +210,20 @@ test.describe('sight reading', () => {
 		await expect(page.getByText('Collection mode is on')).toHaveCount(0);
 	});
 
-	test('levels follow Dandelot, open one by one, and a drill starts from the map', async ({
+	test('the tutorial opens level by level, explaining each step before it is read', async ({
 		page
 	}) => {
 		await page.goto('sight-reading');
-		const first = page.getByRole('region', { name: /Level 1\s*Landmark notes/ });
-		await expect(first).toContainText('C and G on the treble clef');
-		const second = page.getByRole('region', { name: /Level 2\s*Landmarks and their neighbours/ });
+		const first = page.getByRole('region', { name: /Level 1\s*Tutorial: landmark notes/ });
+		await expect(first).toContainText('G and middle C on the treble clef');
+		const second = page.getByRole('region', {
+			name: /Level 2\s*Tutorial: a step from the landmarks/
+		});
 		await expect(second).toContainText('Locked');
-		await expect(second.getByRole('button', { name: /Review/ })).toBeDisabled();
-		await first.getByRole('button', { name: /New element/ }).click();
+		await expect(second.getByRole('button', { name: /A step below/ })).toBeDisabled();
+		await first.getByRole('button', { name: /Clef note and middle C/ }).click();
 		await expect(page.getByText(/Level 1/).first()).toBeVisible();
+		await expect(page.getByText(/Two notes to start/)).toBeVisible();
 		await expect(page.getByRole('figure').first()).toBeVisible();
 	});
 
