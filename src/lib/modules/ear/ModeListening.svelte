@@ -10,7 +10,9 @@
 		PARENT_NAMES,
 		parentRootOf
 	} from '#lib/music/scales.ts';
+	import ExerciseFrame from '#lib/components/ExerciseFrame.svelte';
 	import ModeAnswer from '#lib/modules/theory/ModeAnswer.svelte';
+	import { modeVerdict } from '#lib/modules/theory/verdicts.ts';
 	import ParentAnswer from '#lib/modules/theory/ParentAnswer.svelte';
 	import { settings } from '#lib/state/settings.svelte.ts';
 	import type { ParentChoice } from '#lib/modules/theory/questions.ts';
@@ -46,6 +48,7 @@
 	const playAnswer = (...sounds: (AnswerSound | null)[]): Promise<void> =>
 		clip.play(() => scheduleSounds(...sounds));
 	const chosenSound = $derived(mode === null ? null : answerSound(question, mode));
+	const answerFormat = $derived(format === 'naming' ? 'naming' : 'choice');
 	const wrongMode = $derived(mode !== null && mode !== question.mode);
 
 	onMount(() => void play());
@@ -56,69 +59,78 @@
 	}
 </script>
 
-<p class="prompt">
-	{question.cue === 'named'
-		? m.mode_listening_prompt_named({ root: rootLabel })
-		: m.mode_listening_prompt_reference()}
-</p>
-<div class="actions">
-	<button type="button" disabled={clip.playing} onclick={() => void play()}>
-		{m.action_replay()}
-	</button>
-</div>
+<ExerciseFrame>
+	{#snippet prompt()}
+		<p>
+			{question.cue === 'named'
+				? m.mode_listening_prompt_named({ root: rootLabel })
+				: m.mode_listening_prompt_reference()}
+		</p>
+	{/snippet}
 
-<ModeAnswer
-	options={question.options}
-	format={format === 'naming' ? 'naming' : 'choice'}
-	value={mode}
-	correct={question.mode}
-	{revealed}
-	onchange={(m: ModeId) => (mode = m)}
-/>
-<ParentAnswer
-	root={parent.root}
-	parent={parent.parent}
-	parents={question.parents}
-	disabled={revealed}
-	onchange={(value: ParentChoice) => (parent = value)}
-/>
+	{#snippet answer()}
+		<ModeAnswer
+			options={question.options}
+			format={answerFormat}
+			value={mode}
+			correct={question.mode}
+			{revealed}
+			onchange={(m: ModeId) => (mode = m)}
+		/>
+		<ParentAnswer
+			root={parent.root}
+			parent={parent.parent}
+			parents={question.parents}
+			disabled={revealed}
+			onchange={(value: ParentChoice) => (parent = value)}
+		/>
+	{/snippet}
 
-<div class="actions">
-	{#if !revealed}
-		<button type="button" class="primary" disabled={mode === null} onclick={check}>
-			{m.action_check()}
-		</button>
-	{:else}
-		<button type="button" class="primary" onclick={onnext}>{m.action_next()}</button>
-		{#if wrongMode && mode && chosenSound}
-			<button type="button" disabled={clip.playing} onclick={() => void playAnswer(chosenSound)}>
-				{m.hear_your_answer({ answer: modeLabel(mode, settings.modeLanguage) })}
+	{#snippet actions()}
+		{#if !revealed}
+			<button type="button" class="primary" disabled={mode === null} onclick={check}>
+				{m.action_check()}
 			</button>
 			<button type="button" disabled={clip.playing} onclick={() => void play()}>
-				{m.hear_right_answer({ answer: modeLabel(question.mode, settings.modeLanguage) })}
+				{m.action_replay()}
 			</button>
-			<button
-				type="button"
-				disabled={clip.playing}
-				onclick={() => void playAnswer(chosenSound, questionSound(question))}
-			>
-				{m.yours_then_real()}
-			</button>
+		{:else}
+			<button type="button" class="primary" onclick={onnext}>{m.action_next()}</button>
+			{#if wrongMode && mode && chosenSound}
+				<button type="button" disabled={clip.playing} onclick={() => void playAnswer(chosenSound)}>
+					{m.hear_your_answer({ answer: modeLabel(mode, settings.modeLanguage) })}
+				</button>
+				<button type="button" disabled={clip.playing} onclick={() => void play()}>
+					{m.hear_right_answer({ answer: modeLabel(question.mode, settings.modeLanguage) })}
+				</button>
+				<button
+					type="button"
+					disabled={clip.playing}
+					onclick={() => void playAnswer(chosenSound, questionSound(question))}
+				>
+					{m.yours_then_real()}
+				</button>
+			{:else}
+				<button type="button" disabled={clip.playing} onclick={() => void play()}>
+					{m.action_replay()}
+				</button>
+			{/if}
 		{/if}
-	{/if}
-</div>
+	{/snippet}
 
-{#if revealed}
-	{#if question.cue === 'reference'}<p>{m.mode_root_reveal({ root: rootLabel })}</p>{/if}
-	<p class={parentOk ? 'good' : 'bad'}>
-		{m.parent_scale_reveal({
-			name: `${noteName(expectedParent, settings.noteNames)} ${PARENT_NAMES[modeInfo(question.mode).parent][settings.modeLanguage]}`
-		})}
-	</p>
-{/if}
-
-<style>
-	.prompt {
-		font-size: var(--step-1);
-	}
-</style>
+	{#snippet feedback()}
+		{#if revealed}
+			{#if answerFormat === 'naming'}
+				<p class={mode === question.mode ? 'good' : 'bad'}>
+					{modeVerdict(mode, question.mode, settings.modeLanguage)}
+				</p>
+			{/if}
+			{#if question.cue === 'reference'}<p>{m.mode_root_reveal({ root: rootLabel })}</p>{/if}
+			<p class={parentOk ? 'good' : 'bad'}>
+				{m.parent_scale_reveal({
+					name: `${noteName(expectedParent, settings.noteNames)} ${PARENT_NAMES[modeInfo(question.mode).parent][settings.modeLanguage]}`
+				})}
+			</p>
+		{/if}
+	{/snippet}
+</ExerciseFrame>

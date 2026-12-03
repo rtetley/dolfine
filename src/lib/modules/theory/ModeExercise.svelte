@@ -3,6 +3,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { clipPlayer } from '#lib/audio/clip.svelte.ts';
 	import { playArpeggio } from '#lib/audio/engine.ts';
+	import ExerciseFrame from '#lib/components/ExerciseFrame.svelte';
 	import NoteInput from '#lib/components/NoteInput.svelte';
 	import { noteName, toMidi } from '#lib/music/pitch.ts';
 	import { type ModeId, modeLabel, PARENT_NAMES } from '#lib/music/scales.ts';
@@ -11,6 +12,7 @@
 	import { scaleScore } from './display';
 	import { writtenScaleScore } from './liveStaff';
 	import ModeAnswer from './ModeAnswer.svelte';
+	import { modeVerdict } from './verdicts';
 	import ParentAnswer from './ParentAnswer.svelte';
 	import {
 		checkParentAnswer,
@@ -79,98 +81,104 @@
 	}
 </script>
 
-{#if question.kind === 'name-mode'}
-	<p class="prompt">{m.name_mode_prompt()}</p>
-	<Score score={scaleScore(question.notes)} label={m.scale_to_name_label()} />
-	<div class="actions">
-		<button type="button" disabled={clip.playing} onclick={() => void hear()}>
-			{m.action_hear_it()}
-		</button>
-	</div>
-	<ModeAnswer
-		options={question.options}
-		{format}
-		value={mode}
-		correct={question.mode}
-		{revealed}
-		onchange={(m: ModeId) => (mode = m)}
-	/>
-{:else}
-	<p class="prompt">
-		{m.write_mode_prompt_start()}
-		<strong>{noteName(question.modeRoot, names)} {modeLabel(question.mode, language)}</strong>
-		{m.write_mode_prompt_end({ root: noteName(question.modeRoot, names) })}
-	</p>
-	<Score
-		score={writtenScaleScore(question, written, revealed ? scaleCheck?.notes : undefined)}
-		label={m.your_scale_label()}
-	/>
-	{#if !revealed && written.size === 0}<p class="hint">{m.write_hint()}</p>{/if}
-	<NoteInput
-		selected={written}
-		low={55}
-		high={84}
-		marked={marks}
-		disabled={revealed}
-		maxNotes={8}
-		arpeggiate
-	/>
-{/if}
-
-<ParentAnswer
-	root={parentAnswer.root}
-	parent={parentAnswer.parent}
-	parents={question.parents}
-	disabled={revealed}
-	onchange={(value: ParentChoice) => (parentAnswer = value)}
-/>
-
-<div class="actions">
-	{#if !revealed}
-		<button type="button" class="primary" disabled={!ready} onclick={check}>
-			{m.action_check()}
-		</button>
-	{:else}
-		<button type="button" class="primary" onclick={onnext}>{m.action_next_question()}</button>
-		<button type="button" disabled={clip.playing} onclick={() => void hear()}>
-			{m.hear_the_scale()}
-		</button>
-	{/if}
-</div>
-
-{#if revealed}
-	<div class="feedback">
-		{#if question.kind === 'write-mode'}
-			<p class={scaleCheck?.ok ? 'good' : 'bad'}>
-				{scaleCheck?.ok ? m.scale_right() : m.scale_wrong()}
+<ExerciseFrame>
+	{#snippet prompt()}
+		{#if question.kind === 'name-mode'}
+			<p>{m.name_mode_prompt()}</p>
+		{:else}
+			<p>
+				{m.write_mode_prompt_start()}
+				<strong>{noteName(question.modeRoot, names)} {modeLabel(question.mode, language)}</strong>
+				{m.write_mode_prompt_end({ root: noteName(question.modeRoot, names) })}
 			</p>
-			{#if !scaleCheck?.ok}<Score
-					score={scaleScore(withOctave(question.notes))}
-					label={m.correct_scale_label()}
-				/>{/if}
 		{/if}
-		<p class={parentOk ? 'good' : 'bad'}>
-			{(parentOk ? m.parent_right : m.parent_answer)({
-				name: `${noteName(expectedParent.root, names)} ${PARENT_NAMES[expectedParent.parent][language]}`,
-				degree: question.mode.split(':')[1] ?? ''
-			})}
-		</p>
-	</div>
-{/if}
+	{/snippet}
 
-<style>
-	.hint {
-		margin: 0;
-		color: var(--ink-soft);
-		font-style: italic;
-	}
+	{#snippet stage()}
+		{#if question.kind === 'name-mode'}
+			<Score score={scaleScore(question.notes)} label={m.scale_to_name_label()} />
+		{:else}
+			<Score
+				score={writtenScaleScore(question, written, revealed ? scaleCheck?.notes : undefined)}
+				label={m.your_scale_label()}
+			/>
+			<Score
+				score={scaleScore(withOctave(question.notes))}
+				label={m.correct_scale_label()}
+				hidden={!revealed || (scaleCheck?.ok ?? false)}
+			/>
+		{/if}
+	{/snippet}
 
-	.prompt {
-		font-size: var(--step-1);
-	}
+	{#snippet answer()}
+		{#if question.kind === 'name-mode'}
+			<ModeAnswer
+				options={question.options}
+				{format}
+				value={mode}
+				correct={question.mode}
+				{revealed}
+				onchange={(m: ModeId) => (mode = m)}
+			/>
+		{:else}
+			<NoteInput
+				selected={written}
+				low={55}
+				high={84}
+				marked={marks}
+				disabled={revealed}
+				maxNotes={8}
+				arpeggiate
+			/>
+		{/if}
+		<ParentAnswer
+			root={parentAnswer.root}
+			parent={parentAnswer.parent}
+			parents={question.parents}
+			disabled={revealed}
+			onchange={(value: ParentChoice) => (parentAnswer = value)}
+		/>
+	{/snippet}
 
-	.feedback {
-		border-top: 1px solid var(--rule);
-		padding-top: var(--space-2);
-	}
-</style>
+	{#snippet actions()}
+		{#if !revealed}
+			<button type="button" class="primary" disabled={!ready} onclick={check}>
+				{m.action_check()}
+			</button>
+			{#if question.kind === 'name-mode'}
+				<button type="button" disabled={clip.playing} onclick={() => void hear()}>
+					{m.action_hear_it()}
+				</button>
+			{/if}
+		{:else}
+			<button type="button" class="primary" onclick={onnext}>{m.action_next_question()}</button>
+			<button type="button" disabled={clip.playing} onclick={() => void hear()}>
+				{m.hear_the_scale()}
+			</button>
+		{/if}
+	{/snippet}
+
+	{#snippet feedback()}
+		{#if !revealed}
+			{#if question.kind === 'write-mode' && written.size === 0}
+				<p class="hint">{m.write_hint()}</p>
+			{/if}
+		{:else}
+			{#if question.kind === 'write-mode'}
+				<p class={scaleCheck?.ok ? 'good' : 'bad'}>
+					{scaleCheck?.ok ? m.scale_right() : m.scale_wrong()}
+				</p>
+			{:else if format === 'naming'}
+				<p class={mode === question.mode ? 'good' : 'bad'}>
+					{modeVerdict(mode, question.mode, language)}
+				</p>
+			{/if}
+			<p class={parentOk ? 'good' : 'bad'}>
+				{(parentOk ? m.parent_right : m.parent_answer)({
+					name: `${noteName(expectedParent.root, names)} ${PARENT_NAMES[expectedParent.parent][language]}`,
+					degree: question.mode.split(':')[1] ?? ''
+				})}
+			</p>
+		{/if}
+	{/snippet}
+</ExerciseFrame>

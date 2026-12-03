@@ -52,6 +52,10 @@
 				{opened ? m.exercise_level_done({ level: opened }) : m.action_back_to_levels()}
 			</button>
 		{/if}
+	{:else}
+		<button type="button" class="primary reserved" disabled tabindex="-1" aria-hidden="true">
+			{m.action_back_to_levels()}
+		</button>
 	{/if}
 	{#if above}
 		<button type="button" class="move-on" onclick={() => moveOn(above)}>
@@ -72,6 +76,11 @@
 
 	.exercise-progress > :global(.level-progress) {
 		flex: 1 1 16rem;
+	}
+
+	/* Holds the room of the button that appears once the exercise is passed. */
+	.reserved {
+		visibility: hidden;
 	}
 
 	.move-on {

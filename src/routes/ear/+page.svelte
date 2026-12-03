@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import GuideText from '#lib/components/GuideText.svelte';
 	import ModuleIntro from '#lib/components/ModuleIntro.svelte';
 	import RelatedLessons from '#lib/components/RelatedLessons.svelte';
@@ -10,8 +11,6 @@
 	import { EAR_GUIDES } from '#lib/content/guides.ts';
 	import type { Level } from '#lib/music/levels.ts';
 	import { newSeed } from '#lib/music/random.ts';
-	import ModeListening from '#lib/modules/ear/ModeListening.svelte';
-	import ProgressionListening from '#lib/modules/ear/ProgressionListening.svelte';
 	import {
 		createEarQuestion,
 		EAR_DEFAULTS,
@@ -21,7 +20,6 @@
 		type EarSubmodule,
 		earFormatFor
 	} from '#lib/modules/ear/questions.ts';
-	import SoundQuestion from '#lib/modules/ear/SoundQuestion.svelte';
 	import { EAR_CURRICULUM, findDrill, openDrill } from '#lib/progress/curriculum.ts';
 	import {
 		continueStore,
@@ -81,14 +79,27 @@
 		update({ level: drill.level, submodule: drill.exercise });
 	}
 
-	// The exercise view's progress loads after the page, which opens on the level map.
-	const loadProgress = async () => {
-		const [bar, notice] = await Promise.all([
+	// The exercise view loads after the page, which opens on the level map, and is fetched
+	// straight away so that it never pops in under the student.
+	const loadView = async () => {
+		const [bar, notice, sound, modes, progressions] = await Promise.all([
 			import('#lib/components/ExerciseProgress.svelte'),
-			import('#lib/components/ProgressNotice.svelte')
+			import('#lib/components/ProgressNotice.svelte'),
+			import('#lib/modules/ear/SoundQuestion.svelte'),
+			import('#lib/modules/ear/ModeListening.svelte'),
+			import('#lib/modules/ear/ProgressionListening.svelte')
 		]);
-		return { ExerciseProgress: bar.default, ProgressNotice: notice.default };
+		return {
+			ExerciseProgress: bar.default,
+			ProgressNotice: notice.default,
+			SoundQuestion: sound.default,
+			ModeListening: modes.default,
+			ProgressionListening: progressions.default
+		};
 	};
+	let pendingView: ReturnType<typeof loadView> | undefined;
+	const exerciseView = () => (pendingView ??= loadView());
+	onMount(() => void exerciseView());
 
 	// Opened from Continue on the dashboard: go straight back to an exercise.
 	onResume(() => next());
@@ -100,9 +111,9 @@
 
 <div class="page">
 	<h1>{m.nav_ear()}</h1>
-	<p class="lede">{m.ear_lede()}</p>
 
 	{#if !question}
+		<p class="lede">{m.ear_lede()}</p>
 		<ModuleIntro module="ear" tracks={['ear']} onplace={place} />
 		<ProgressPanel track="ear" />
 		{#if format === 'play'}<div class="actions"><MidiStatus /></div>{/if}
@@ -148,8 +159,8 @@
 		<p class="label">
 			{m.level_heading({ level: prefs.level, detail: EAR_SUBMODULE_LABELS[prefs.submodule] })}
 		</p>
-		{#await loadProgress() then { ExerciseProgress }}
-			<ExerciseProgress
+		{#await exerciseView() then view}
+			<view.ExerciseProgress
 				track="ear"
 				level={prefs.level}
 				exercise={prefs.submodule}
@@ -159,24 +170,22 @@
 				onlevel={(level: Level) => pick(level, EAR_CURRICULUM[level].drills[0].exercise)}
 				onlevels={() => (question = null)}
 			/>
-		{/await}
-		<RelatedLessons lessons={EAR_LESSONS[prefs.submodule]} />
-		{#key questionKey}
-			{#if question.kind === 'modes'}
-				<ModeListening {question} {format} onnext={next} onresult={record} />
-			{:else if question.kind === 'progressions'}
-				<ProgressionListening {question} onnext={next} onresult={record} />
-			{:else if question.kind === 'intervals' || question.kind === 'chords' || question.kind === 'voicings'}
-				<SoundQuestion {question} {format} onnext={next} onresult={record} />
-			{/if}
-		{/key}
-		{#await loadProgress() then { ProgressNotice }}
-			<ProgressNotice
+			{#key questionKey}
+				{#if question.kind === 'modes'}
+					<view.ModeListening {question} {format} onnext={next} onresult={record} />
+				{:else if question.kind === 'progressions'}
+					<view.ProgressionListening {question} onnext={next} onresult={record} />
+				{:else if question.kind === 'intervals' || question.kind === 'chords' || question.kind === 'voicings'}
+					<view.SoundQuestion {question} {format} onnext={next} onresult={record} />
+				{/if}
+			{/key}
+			<view.ProgressNotice
 				track="ear"
 				level={prefs.level}
 				onlevel={(level: Level) => pick(level, EAR_CURRICULUM[level].drills[0].exercise)}
 			/>
 		{/await}
+		<RelatedLessons lessons={EAR_LESSONS[prefs.submodule]} />
 		<div class="actions">
 			<button type="button" onclick={() => (question = null)}>{m.action_back_to_levels()}</button>
 		</div>
