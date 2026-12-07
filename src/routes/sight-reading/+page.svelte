@@ -86,12 +86,13 @@
 	function start(seed = newSeed()): void {
 		progress.clearEvents();
 		tierOpened = null;
-		if (spoken && !voiceProfile.for(settings.noteNames)) {
+		if (spoken && !chill && !voiceProfile.for(settings.noteNames)) {
 			view = 'menu';
 			screen = 'options';
 			return;
 		}
-		exercise = createExercise(prefs, seed, tier.tier);
+		// Chill mode never listens, so it never slows down for spoken names either.
+		exercise = createExercise(chill ? { ...prefs, input: 'midi' } : prefs, seed, tier.tier);
 		continueStore.record({
 			module: 'sight-reading',
 			summary: exerciseSummary(exercise, prefs, settings.noteNames)
@@ -213,6 +214,7 @@
 			{#if view === 'performance'}
 				<PerformanceRun
 					{exercise}
+					listen={!chill}
 					{prefs}
 					{skipPreview}
 					onfinish={finish}
@@ -233,6 +235,7 @@
 					{performance}
 					scored={performance.input === 'voice' || midi.status === 'ready'}
 					stopped={view === 'stopped'}
+					{chill}
 					showReferences={prefs.referenceNotes}
 					canLevelUp={!chill && prefs.level < progress.unlocked('sight-reading')}
 					onrestart={() => run('performance')}

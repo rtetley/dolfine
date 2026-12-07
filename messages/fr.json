@@ -751,5 +751,6 @@
 	"sight_tier_fifths": "Jusqu’à la quinte",
 	"sight_tier_octaves": "Jusqu’à l’octave",
 	"sight_tier_towards": "{passes} lectures réussies sur {required}, puis : {tier}.",
-	"sight_tier_opened": "Nouveaux intervalles : {tier}. Vous pouvez revenir à un palier plus simple quand vous voulez."
+	"sight_tier_opened": "Nouveaux intervalles : {tier}. Vous pouvez revenir à un palier plus simple quand vous voulez.",
+	"sight_chill_done": "Terminé. Le mode détente n’écoute et ne vérifie rien : lisez-en un autre, ou rejouez celui-ci."
 }

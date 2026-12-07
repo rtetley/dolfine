@@ -751,5 +751,6 @@
 	"sight_tier_fifths": "Up to a fifth",
 	"sight_tier_octaves": "Up to an octave",
 	"sight_tier_towards": "{passes} of {required} passing runs, then: {tier}.",
-	"sight_tier_opened": "New intervals: {tier}. You can go back to an easier tier whenever you like."
+	"sight_tier_opened": "New intervals: {tier}. You can go back to an easier tier whenever you like.",
+	"sight_chill_done": "Done. Chill mode doesn’t listen or check anything: read another, or play this one again."
 }

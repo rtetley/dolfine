@@ -29,9 +29,19 @@
 		onfinish: (performance: Performance) => void;
 		onrestart: () => void;
 		onstop: () => void;
+		/** Off in chill mode: no microphone, no MIDI, the run is only read. */
+		listen?: boolean;
 	}
 
-	let { exercise, prefs, skipPreview = false, onfinish, onrestart, onstop }: Props = $props();
+	let {
+		exercise,
+		prefs,
+		skipPreview = false,
+		onfinish,
+		onrestart,
+		onstop,
+		listen = true
+	}: Props = $props();
 
 	const RECORDING_TAIL_MS = 500;
 
@@ -47,7 +57,9 @@
 	const score = $derived(exerciseScore(exercise, { showReferences: prefs.referenceNotes }));
 	const track = $derived(layout ? buildTrack(exercise, layout) : []);
 	const beat = $derived(metronomeBeat(exercise.meter, exercise.tempo));
-	const profile = $derived(prefs.input === 'voice' ? voiceProfile.for(settings.noteNames) : null);
+	const profile = $derived(
+		listen && prefs.input === 'voice' ? voiceProfile.for(settings.noteNames) : null
+	);
 
 	let handle: MetronomeHandle | null = null;
 	let frame = 0;
@@ -114,9 +126,11 @@
 			onEnd: finish
 		});
 		const readingStart = handle.readingStartTime;
-		stopListening = midi.onNote((event) => {
-			if (event.on) played.push({ midi: event.midi, time: elapsedSince(readingStart, event.time) });
-		});
+		if (listen)
+			stopListening = midi.onNote((event) => {
+				if (event.on)
+					played.push({ midi: event.midi, time: elapsedSince(readingStart, event.time) });
+			});
 		phase = 'running';
 		const animate = (): void => {
 			const elapsed = elapsedSince(readingStart);

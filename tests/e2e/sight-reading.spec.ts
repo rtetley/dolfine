@@ -299,10 +299,50 @@ test.describe('sight reading', () => {
 		await expect(page.getByText('Chill mode · not graded')).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Progress on this exercise' })).toHaveCount(0);
 		await page.getByRole('button', { name: 'Start now' }).click();
-		await expect(page.getByText(/this run was not scored/)).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByText(/Chill mode doesn’t listen or check anything/)).toBeVisible({
+			timeout: 15_000
+		});
 		await expect(page.getByRole('button', { name: /Level up|Next level/ })).toHaveCount(0);
 		await page.getByRole('button', { name: 'Back to setup' }).click();
 		await expect(chill).toBeVisible();
+	});
+
+	test('chill mode never asks for the microphone, even set to answer by voice', async ({
+		page
+	}) => {
+		await page.addInitScript(() => {
+			Object.assign(window, { __micAsked: 0 });
+			navigator.mediaDevices.getUserMedia = () => {
+				(window as unknown as { __micAsked: number }).__micAsked++;
+				return Promise.reject(new Error('no microphone in chill mode'));
+			};
+		});
+		await seedStorage(page, { 'prefs:sight-reading': { ...QUICK_RUN, input: 'voice' } });
+		await openMenu(page);
+		await page.getByRole('button', { name: /^Chill mode/ }).click();
+		await page.getByRole('button', { name: 'Clef note and middle C' }).click();
+		await page.getByRole('button', { name: 'Start now' }).click();
+		await expect(page.getByText(/Chill mode doesn’t listen or check anything/)).toBeVisible({
+			timeout: 15_000
+		});
+		expect(
+			await page.evaluate(() => (window as unknown as { __micAsked: number }).__micAsked)
+		).toBe(0);
+	});
+
+	test('chill mode does not check a MIDI keyboard either', async ({ page }) => {
+		await installFakeMidi(page);
+		await seedStorage(page, { 'prefs:sight-reading': QUICK_RUN });
+		await openMenu(page);
+		await page.getByRole('button', { name: 'Connect MIDI keyboard' }).click();
+		await expect(page.getByText('MIDI ready · E2E Keyboard')).toBeVisible();
+		await page.getByRole('button', { name: /^Chill mode/ }).click();
+		await page.getByRole('button', { name: 'Clef note and middle C' }).click();
+		await page.getByRole('button', { name: 'Start now' }).click();
+		await expect(page.getByText(/Chill mode doesn’t listen or check anything/)).toBeVisible({
+			timeout: 15_000
+		});
+		await expect(page.getByText('pitch accuracy')).toHaveCount(0);
 	});
 
 	test('the one-value levels open wider intervals tier by tier', async ({ page }) => {
