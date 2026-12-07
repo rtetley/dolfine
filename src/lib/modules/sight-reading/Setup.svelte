@@ -2,8 +2,6 @@
 	import { m } from '#lib/i18n.ts';
 	import MidiStatus from '#lib/components/MidiStatus.svelte';
 	import { readingContent } from '#lib/music/sightReadingLevels.ts';
-	import { settings } from '#lib/state/settings.svelte.ts';
-	import { voiceProfile } from '#lib/state/voiceProfile.svelte.ts';
 	import {
 		type AnswerInput,
 		BAR_CHOICES,
@@ -11,22 +9,19 @@
 		METER_OPTIONS,
 		type MetronomeChoice,
 		type ReadingMode,
-		type SightReadingPrefs,
-		type StaffChoice
+		type SightReadingPrefs
 	} from './prefs';
 
 	interface Props {
 		prefs: SightReadingPrefs;
 		onchange: (patch: Partial<SightReadingPrefs>) => void;
-		onstart: () => void;
 	}
 
-	let { prefs, onchange, onstart }: Props = $props();
+	let { prefs, onchange }: Props = $props();
 
 	const level = $derived(readingContent(prefs.level, prefs.exercise));
 	const timed = $derived(prefs.mode === 'performance');
 	const spoken = $derived(prefs.input === 'voice');
-	const canStart = $derived(!timed || !spoken || voiceProfile.for(settings.noteNames) !== null);
 	const keyOptions = Array.from({ length: 15 }, (_, i) => i - 7);
 	const fifthsLabel = (fifths: number): string =>
 		fifths === 0
@@ -37,17 +32,6 @@
 </script>
 
 <section class="setup" aria-label={m.setup_label()}>
-	<label class="field">
-		<span class="label">{m.staff_label()}</span>
-		<select
-			value={prefs.staff}
-			onchange={(e) => onchange({ staff: e.currentTarget.value as StaffChoice })}
-		>
-			<option value="treble">{m.staff_treble()}</option>
-			<option value="bass">{m.staff_bass()}</option>
-			{#if !spoken}<option value="grand">{m.staff_grand()}</option>{/if}
-		</select>
-	</label>
 	<label class="field">
 		<span class="label">{m.reading_mode_label()}</span>
 		<select
@@ -178,12 +162,7 @@
 	{/await}
 {/if}
 
-<div class="actions">
-	<button type="button" class="primary" disabled={!canStart} onclick={onstart}>
-		{m.action_start()}
-	</button>
-	{#if timed && !spoken}<MidiStatus />{/if}
-</div>
+{#if timed && !spoken}<div class="actions"><MidiStatus /></div>{/if}
 
 <style>
 	.advanced {

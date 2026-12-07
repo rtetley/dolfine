@@ -92,3 +92,10 @@ const DRILL_ABOUT: Record<SightReadingDrill, () => string> = {
 
 /** What to look for in one exercise, read before it starts: the tutorial's steps between runs. */
 export const drillAbout = (drill: SightReadingDrill): string => DRILL_ABOUT[drill]();
+
+/** The interval tiers of the one-value levels, by tier, as in `INTERVAL_TIERS`. */
+export const TIER_LABELS: readonly (() => string)[] = [
+	m.sight_tier_close,
+	m.sight_tier_fifths,
+	m.sight_tier_octaves
+];

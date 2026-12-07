@@ -6,7 +6,13 @@ import {
 	type TrackId,
 	trackOf
 } from '#lib/progress/ladder.ts';
-import { placeOnLevel, type ProgressEvent, recordAnswer } from '#lib/progress/record.ts';
+import { TOP_TIER } from '#lib/music/intervalTiers.ts';
+import {
+	placeOnLevel,
+	type ProgressEvent,
+	recordAnswer,
+	recordTier
+} from '#lib/progress/record.ts';
 import { readProgress } from '#lib/progress/stored.ts';
 import { readStored, writeStored } from './persisted';
 import { settings } from './settings.svelte';
@@ -39,6 +45,20 @@ class ProgressStore {
 		this.lastEvents = events;
 		save(state);
 		return events;
+	}
+
+	/** The highest interval tier open on a sight-reading level (all of them on an open ladder). */
+	tierOpen(level: Level): number {
+		if (settings.value.levelLadder === 'open') return TOP_TIER;
+		return trackOf(this.state, 'sight-reading').tiers?.[level]?.open ?? 0;
+	}
+
+	/** Counts a sight-reading run towards the next interval tier; returns the tier it opened. */
+	recordTier(level: Level, played: number, passed: boolean): number | null {
+		const { state, opened } = recordTier(this.state, level, played, passed);
+		this.state = state;
+		save(state);
+		return opened;
 	}
 
 	/** Starts the student higher on some tracks (self-declared level); never lowers one. */

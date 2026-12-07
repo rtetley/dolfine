@@ -87,9 +87,14 @@ export function spokenTempo(tempo: number, gapTicks: number): number {
 	return Number.isFinite(fastest) ? Math.min(tempo, Math.max(fastest, 1)) : tempo;
 }
 
-export function createExercise(prefs: SightReadingPrefs, seed: number): SightReadingExercise {
+/** A fresh exercise; `tier` is the interval tier, on the levels that read one value at a time. */
+export function createExercise(
+	prefs: SightReadingPrefs,
+	seed: number,
+	tier = 0
+): SightReadingExercise {
 	const rng = createRng(seed);
-	const level = readingContent(prefs.level, prefs.exercise);
+	const level = readingContent(prefs.level, prefs.exercise, tier);
 	// Triplets fill quarter-note beats: a compound meter chosen in setup can't hold them.
 	const chosenMeter = parseMeter(prefs.meter);
 	const tripletsOnly = level.uniform === 'triplets' || level.uniform === 'sixteenthTriplets';
@@ -113,7 +118,8 @@ export function createExercise(prefs: SightReadingPrefs, seed: number): SightRea
 		accidentalRate: level.accidentalRate,
 		pool: level.pitches ? pitchPool(melodyClef, level.pitches) : undefined,
 		moves: level.moves,
-		uniform: level.uniform
+		uniform: level.uniform,
+		leaps: level.leaps
 	};
 	const parts: SightReadingExercise['parts'] = [
 		{ clef: melodyClef, measures: generateMelody(settings, rng) }

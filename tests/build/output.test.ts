@@ -15,8 +15,8 @@ import {
 } from './builds';
 
 const INITIAL_JS_BUDGET_KB: Record<string, number> = {
-	'index.html': 230,
-	'settings.html': 180,
+	'index.html': 231,
+	'settings.html': 181,
 	'progress.html': 190,
 	'sight-reading.html': 284,
 	'rhythm.html': 260,

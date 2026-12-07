@@ -1,3 +1,4 @@
+import { clampTier, INTERVAL_TIERS, isTiered, type LeapWeights } from './intervalTiers';
 import type { Level } from './levels';
 import type { Clef, RangeKind } from './melody';
 import { letterAt, letterIndex, type Letter } from './pitch';
@@ -18,7 +19,7 @@ import {
  * Sight-reading levels. First a tutorial in three levels that reads the notes themselves: the
  * landmarks (1), the notes a step from them (2), then a third from them, which reaches every note
  * (3). Then one rhythmic value at a time, every note the same length, at 60, 80 and then 100
- * beats a minute (4–7); the other rhythms, one figure at a time (8); and everything together (9–10).
+ * beats a minute, with wider intervals tier by tier (4–7, see `intervalTiers.ts`); the other rhythms, one figure at a time (8); and everything together (9–10).
  */
 
 export const SIGHT_READING_DRILLS_IN_ORDER = [
@@ -73,6 +74,8 @@ export interface SightReadingLevel {
 	/** Only these moves, in scale steps: 3 a fourth, 4 a fifth, 5 a sixth, 7 an octave. */
 	moves?: number[];
 	uniform?: UniformValue;
+	/** How often each move comes up (the interval tier of the one-value levels). */
+	leaps?: LeapWeights;
 }
 
 /** The landmarks: the C and G of the treble clef, the C and F of the bass clef. */
@@ -201,11 +204,7 @@ export const SIGHT_READING_DRILLS: Record<
 	4: atTempi('eighths', 2, 136, { maxFifths: 1 }),
 	5: atTempi('triplets', 3, 124, { maxFifths: 1 }),
 	6: atTempi('sixteenths', 4, 112, { maxFifths: 2, meters: [METER_4_4, METER_2_4] }),
-	7: atTempi('sixteenthTriplets', 6, 100, {
-		maxFifths: 2,
-		maxLeap: 1,
-		meters: [METER_2_4, METER_4_4]
-	}),
+	7: atTempi('sixteenthTriplets', 6, 100, { maxFifths: 2, meters: [METER_2_4, METER_4_4] }),
 	8: {
 		dotted: content({
 			maxLeap: 4,
@@ -278,10 +277,19 @@ const DRILL_IDS: ReadonlySet<unknown> = new Set(SIGHT_READING_DRILLS_IN_ORDER);
 export const isSightReadingDrill = (value: unknown): value is SightReadingDrill =>
 	DRILL_IDS.has(value);
 
-/** A drill's content, or the level's first drill if this level doesn't have that one. */
-export function readingContent(level: Level, drill: SightReadingDrill): SightReadingLevel {
+/**
+ * A drill's content, or the level's first drill if this level doesn't have that one. On the
+ * one-value levels, the interval tier sets which moves come up and how often.
+ */
+export function readingContent(
+	level: Level,
+	drill: SightReadingDrill,
+	tier = 0
+): SightReadingLevel {
 	const drills = SIGHT_READING_DRILLS[level];
 	const content = drills[drill] ?? drills[drillsAt(level)[0]];
 	if (!content) throw new Error(`Sight-reading level ${level} has no drills`);
-	return content;
+	if (!isTiered(level)) return content;
+	const { maxLeap, leaps } = INTERVAL_TIERS[clampTier(tier)];
+	return { ...content, maxLeap, leaps };
 }

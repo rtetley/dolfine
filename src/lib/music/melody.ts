@@ -9,6 +9,7 @@ import {
 	type PitchClassName,
 	toMidi
 } from './pitch';
+import type { LeapWeights } from './intervalTiers';
 import type { Rng } from './random';
 import {
 	generateRhythm,
@@ -48,6 +49,8 @@ export interface MelodySettings {
 	moves?: readonly number[];
 	/** Every note the same value, so the eye learns one value at a time. */
 	uniform?: UniformValue;
+	/** How often each move comes up, in place of the mostly-steps mix that `maxLeap` caps. */
+	leaps?: LeapWeights;
 }
 
 const SHARP_ORDER: readonly Letter[] = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
@@ -167,7 +170,7 @@ export function generateMelody(settings: MelodySettings, rng: Rng): MelodyNote[]
 			if (placed > 1) {
 				current = settings.moves
 					? nextMove(current, scale.length, settings.moves, rng)
-					: nextIndex(current, scale.length, settings.maxLeap, rng);
+					: nextIndex(current, scale.length, settings.leaps ?? capped(settings.maxLeap), rng);
 			}
 			if (placed === notesTotal) current = closestTonic(scale, current, tonic);
 			const base = scale[current];
@@ -184,22 +187,24 @@ export function generateMelody(settings: MelodySettings, rng: Rng): MelodyNote[]
 	);
 }
 
-function nextIndex(current: number, size: number, maxLeap: number, rng: Rng): number {
-	const step = rng.weighted<number>([
-		[1, 6],
-		[-1, 6],
-		[2, maxLeap >= 2 ? 2 : 0],
-		[-2, maxLeap >= 2 ? 2 : 0],
-		[3, maxLeap >= 3 ? 1 : 0],
-		[-3, maxLeap >= 3 ? 1 : 0],
-		[4, maxLeap >= 4 ? 1 : 0],
-		[-4, maxLeap >= 4 ? 1 : 0],
-		[5, maxLeap >= 5 ? 1 : 0],
-		[-5, maxLeap >= 5 ? 1 : 0],
-		[7, maxLeap >= 7 ? 1 : 0],
-		[-7, maxLeap >= 7 ? 1 : 0],
-		[0, 1]
-	]);
+/** Mostly steps, some thirds, and now and then a wider leap up to `maxLeap`. */
+const capped = (maxLeap: number): LeapWeights =>
+	(
+		[
+			[1, 6],
+			[2, 2],
+			[3, 1],
+			[4, 1],
+			[5, 1],
+			[7, 1]
+		] as const
+	)
+		.filter(([move]) => move <= maxLeap)
+		.flatMap(([move, weight]) => [[move, weight] as const, [-move, weight] as const])
+		.concat([[0, 1]]);
+
+function nextIndex(current: number, size: number, leaps: LeapWeights, rng: Rng): number {
+	const step = rng.weighted<number>(leaps);
 	const target = current + step;
 	if (target < 0 || target >= size)
 		return current - step >= 0 && current - step < size ? current - step : current;

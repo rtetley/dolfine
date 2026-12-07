@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import GuideText from '#lib/components/GuideText.svelte';
-	import ModuleIntro from '#lib/components/ModuleIntro.svelte';
 	import { m } from '#lib/i18n.ts';
-	import { SIGHT_READING_GUIDES } from '#lib/content/guides.ts';
 	import { midi } from '#lib/midi/midi.svelte.ts';
+	import { isTiered } from '#lib/music/intervalTiers.ts';
 	import type { Level } from '#lib/music/levels.ts';
 	import { readingContent, type SightReadingDrill } from '#lib/music/sightReadingLevels.ts';
 	import { newSeed } from '#lib/music/random.ts';
@@ -16,13 +14,16 @@
 	import PerformanceRun from '#lib/modules/sight-reading/PerformanceRun.svelte';
 	import PracticeRun from '#lib/modules/sight-reading/PracticeRun.svelte';
 	import {
+		type MenuScreen,
 		SIGHT_READING_DEFAULTS,
 		type SightReadingPrefs
 	} from '#lib/modules/sight-reading/prefs.ts';
+	import Menus from '#lib/modules/sight-reading/Menus.svelte';
 	import Results from '#lib/modules/sight-reading/Results.svelte';
-	import Setup from '#lib/modules/sight-reading/Setup.svelte';
 	import { type Performance, runPasses, scoreRun } from '#lib/modules/sight-reading/spoken.ts';
 	import { openDrill, SIGHT_READING_CURRICULUM } from '#lib/progress/curriculum.ts';
+	import { tierToPlay } from '#lib/progress/tiers.ts';
+	import { trackOf } from '#lib/progress/ladder.ts';
 	import {
 		continueStore,
 		loadModulePrefs,
@@ -34,7 +35,7 @@
 	import { settings } from '#lib/state/settings.svelte.ts';
 	import { voiceProfile } from '#lib/state/voiceProfile.svelte.ts';
 
-	type View = 'setup' | 'performance' | 'practice' | 'results' | 'stopped';
+	type View = 'menu' | 'performance' | 'practice' | 'results' | 'stopped';
 	type Run = 'performance' | 'practice';
 
 	const stored = loadModulePrefs('sight-reading', SIGHT_READING_DEFAULTS);
@@ -42,7 +43,12 @@
 		...stored,
 		...openDrill(SIGHT_READING_CURRICULUM, stored, progress.unlocked('sight-reading'))
 	});
-	let view = $state<View>('setup');
+	let view = $state<View>('menu');
+	let screen = $state<MenuScreen>('clef');
+	/** Chill mode: read at any open level, with nothing graded or saved to the ladder. */
+	let chill = $state(false);
+	/** The interval tier the latest run opened, for the notice under the results. */
+	let tierOpened = $state<number | null>(null);
 	let exercise = $state<SightReadingExercise | null>(null);
 	const NOTHING_PLAYED: Performance = { input: 'midi', notes: [] };
 	let performance = $state<Performance>(NOTHING_PLAYED);
@@ -56,13 +62,36 @@
 
 	const spoken = $derived(prefs.mode === 'performance' && prefs.input === 'voice');
 
+	/** The interval tier to read on a level, and the highest open there. */
+	function tierAt(level: Level): { tier: number; open: number } {
+		const open = progress.tierOpen(level);
+		const chosen = prefs.tiers[String(level)];
+		return { tier: tierToPlay(open, typeof chosen === 'number' ? chosen : undefined), open };
+	}
+
+	const tier = $derived(tierAt(prefs.level));
+	const tierPasses = $derived(
+		trackOf(progress.state, 'sight-reading').tiers?.[prefs.level]?.passes ?? 0
+	);
+
+	function chooseTier(level: Level, next: number): void {
+		updatePrefs({ tiers: { ...prefs.tiers, [level]: next } });
+	}
+
+	function backToMenu(): void {
+		view = 'menu';
+		screen = chill ? 'chill' : 'ladder';
+	}
+
 	function start(seed = newSeed()): void {
 		progress.clearEvents();
+		tierOpened = null;
 		if (spoken && !voiceProfile.for(settings.noteNames)) {
-			view = 'setup';
+			view = 'menu';
+			screen = 'options';
 			return;
 		}
-		exercise = createExercise(prefs, seed);
+		exercise = createExercise(prefs, seed, tier.tier);
 		continueStore.record({
 			module: 'sight-reading',
 			summary: exerciseSummary(exercise, prefs, settings.noteNames)
@@ -79,44 +108,42 @@
 
 	/**
 	 * A scored run (a MIDI keyboard, or a spoken reading) counts as one answer on the ladder,
-	 * unless the options slowed it below the level's tempo.
+	 * unless the options slowed it below the level's tempo or it was read in chill mode. On the
+	 * one-value levels it also counts towards the next interval tier, which then opens.
 	 */
 	function finish(result: Performance): void {
 		performance = result;
 		view = 'results';
 		const scored = result.input === 'voice' || midi.status === 'ready';
-		if (!exercise || !scored || !countsForLadder) return;
-		progress.record(
-			'sight-reading',
-			prefs.level,
-			prefs.exercise,
-			runPasses(scoreRun(exercise, result))
-		);
+		if (!exercise || !scored || !countsForLadder || chill) return;
+		const passed = runPasses(scoreRun(exercise, result));
+		progress.record('sight-reading', prefs.level, prefs.exercise, passed);
+		if (!isTiered(prefs.level)) return;
+		tierOpened = progress.recordTier(prefs.level, tier.tier, passed);
+		if (tierOpened !== null) chooseTier(prefs.level, tierOpened);
 	}
 
 	const countsForLadder = $derived(
 		prefs.tempo === 0 || prefs.tempo >= readingContent(prefs.level, prefs.exercise).tempo
 	);
 
-	const loadLadder = async () => {
-		const [panel, map, text] = await Promise.all([
-			import('#lib/components/ProgressPanel.svelte'),
-			import('#lib/components/StageMap.svelte'),
-			import('#lib/modules/sight-reading/ladderText.ts')
-		]);
-		return { ProgressPanel: panel.default, StageMap: map.default, ...text };
-	};
-
 	const loadNotice = async () => {
-		const [notice, bar, text] = await Promise.all([
+		const [notice, bar, tiers, text] = await Promise.all([
 			import('#lib/components/ProgressNotice.svelte'),
 			import('#lib/components/ExerciseProgress.svelte'),
+			import('#lib/modules/sight-reading/TierPicker.svelte'),
 			import('#lib/modules/sight-reading/ladderText.ts')
 		]);
-		return { ProgressNotice: notice.default, ExerciseProgress: bar.default, ...text };
+		return {
+			ProgressNotice: notice.default,
+			ExerciseProgress: bar.default,
+			TierPicker: tiers.default,
+			...text
+		};
 	};
 
-	function pick(level: Level, drill: SightReadingDrill): void {
+	function pick(level: Level, drill: SightReadingDrill, inChill = chill): void {
+		chill = inChill;
 		updatePrefs({ level, exercise: drill });
 		start();
 	}
@@ -144,30 +171,8 @@
 	<h1>{m.nav_sight_reading()}</h1>
 	<p class="lede">{m.sight_reading_lede()}</p>
 
-	{#if view === 'setup'}
-		<ModuleIntro
-			module="sight-reading"
-			tracks={['sight-reading']}
-			onplace={(level: Level) =>
-				updatePrefs({ ...openDrill(SIGHT_READING_CURRICULUM, { ...prefs, level }, level) })}
-		/>
-		<!-- The ladder loads after the page: it is most of what the setup shows, not what it needs first. -->
-		{#await loadLadder() then { ProgressPanel, StageMap, SIGHT_READING_DRILL_LABELS, stageAbout }}
-			<ProgressPanel track="sight-reading" />
-			<StageMap
-				module="sight-reading"
-				curriculum={SIGHT_READING_CURRICULUM}
-				labels={SIGHT_READING_DRILL_LABELS}
-				onpick={pick}
-				equivalents={false}
-				describe={stageAbout}
-			/>
-		{/await}
-		<Setup {prefs} onchange={updatePrefs} onstart={() => start()} />
-		<GuideText guide={SIGHT_READING_GUIDES.intro} open />
-		<GuideText guide={SIGHT_READING_GUIDES.landmarks} open={prefs.level <= 3} />
-		<GuideText guide={SIGHT_READING_GUIDES.technique} />
-		<GuideText guide={SIGHT_READING_GUIDES.modes} />
+	{#if view === 'menu'}
+		<Menus bind:screen {prefs} onchange={updatePrefs} onpick={pick} {tierAt} ontier={chooseTier} />
 	{:else if exercise}
 		<p class="label summary">
 			{exerciseSummary(
@@ -177,18 +182,32 @@
 				view === 'practice' ? 'practice' : 'performance'
 			)}
 		</p>
-		{#await loadNotice() then { ExerciseProgress, SIGHT_READING_DRILL_LABELS, drillAbout }}
+		{#await loadNotice() then { ExerciseProgress, TierPicker, SIGHT_READING_DRILL_LABELS, drillAbout }}
+			{#if chill}<p class="label chill">{m.sight_chill_badge()}</p>{/if}
 			<p class="drill-about">{drillAbout(prefs.exercise)}</p>
-			<ExerciseProgress
-				track="sight-reading"
-				level={prefs.level}
-				exercise={prefs.exercise}
-				label={SIGHT_READING_DRILL_LABELS[prefs.exercise]}
-				labels={SIGHT_READING_DRILL_LABELS}
-				onexercise={(next: SightReadingDrill) => pick(prefs.level, next)}
-				onlevel={openLevel}
-				onlevels={() => (view = 'setup')}
-			/>
+			{#if isTiered(prefs.level)}
+				<TierPicker
+					tier={tier.tier}
+					open={tier.open}
+					passes={chill ? undefined : tierPasses}
+					onpick={(next: number) => {
+						chooseTier(prefs.level, next);
+						start();
+					}}
+				/>
+			{/if}
+			{#if !chill}
+				<ExerciseProgress
+					track="sight-reading"
+					level={prefs.level}
+					exercise={prefs.exercise}
+					label={SIGHT_READING_DRILL_LABELS[prefs.exercise]}
+					labels={SIGHT_READING_DRILL_LABELS}
+					onexercise={(next: SightReadingDrill) => pick(prefs.level, next)}
+					onlevel={openLevel}
+					onlevels={backToMenu}
+				/>
+			{/if}
 		{/await}
 		{#key runKey}
 			{#if view === 'performance'}
@@ -206,7 +225,7 @@
 					{prefs}
 					onperform={() => run('performance')}
 					onnext={() => start()}
-					onsetup={() => (view = 'setup')}
+					onsetup={backToMenu}
 				/>
 			{:else if view === 'results' || view === 'stopped'}
 				<Results
@@ -215,18 +234,23 @@
 					scored={performance.input === 'voice' || midi.status === 'ready'}
 					stopped={view === 'stopped'}
 					showReferences={prefs.referenceNotes}
-					canLevelUp={prefs.level < progress.unlocked('sight-reading')}
+					canLevelUp={!chill && prefs.level < progress.unlocked('sight-reading')}
 					onrestart={() => run('performance')}
 					onpractise={() => run('practice')}
 					onnext={() => start()}
 					onlevelup={levelUp}
-					onsetup={() => (view = 'setup')}
+					onsetup={backToMenu}
 				/>
-				{#if view === 'results'}
+				{#if view === 'results' && !chill}
 					{#if !countsForLadder}
 						<p class="note">{m.sight_run_not_counted()}</p>
 					{/if}
-					{#await loadNotice() then { ProgressNotice }}
+					{#await loadNotice() then { ProgressNotice, TIER_LABELS }}
+						{#if tierOpened !== null}
+							<p class="tier-opened" aria-live="polite">
+								<strong>{m.sight_tier_opened({ tier: TIER_LABELS[tierOpened]() })}</strong>
+							</p>
+						{/if}
 						<ProgressNotice track="sight-reading" level={prefs.level} onlevel={openLevel} />
 					{/await}
 				{/if}
@@ -243,6 +267,15 @@
 	.drill-about {
 		max-width: var(--measure);
 		margin: 0 0 var(--space-2);
+	}
+
+	.chill {
+		margin: 0 0 var(--space-1);
+	}
+
+	.tier-opened {
+		max-width: var(--measure);
+		color: var(--good);
 	}
 
 	.note {
