@@ -3,7 +3,7 @@ import type { Score } from './model';
 /** The score's page geometry, shared by the renderer and the room a score keeps before it draws. */
 export const PART_HEIGHT = 96;
 export const SYSTEM_GAP = 36;
-export const TOP_PADDING = 34;
+export const TOP_PADDING = 16;
 export const SIDE_PADDING = 10;
 
 /** Bars are grouped by 1, 2 or 4 to a line, as phrases are, never 3. */

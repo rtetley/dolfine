@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { noteName, pitchClassOf } from '#lib/music/pitch.ts';
 	import { settings } from '#lib/state/settings.svelte.ts';
 	import { CIRCLE_OF_FIFTHS, hexagonEdges, hexagonPosition } from './circleOfFifths';
@@ -10,9 +11,11 @@
 		disabled?: boolean;
 		/** A second click on the chosen note clears it. */
 		onchange: (value: number | null) => void;
+		/** Drawn in the middle of the hexagon, such as the parent-scale toggle. */
+		center?: Snippet;
 	}
 
-	let { value, label, disabled = false, onchange }: Props = $props();
+	let { value, label, disabled = false, onchange, center }: Props = $props();
 
 	/** In percent of the box; the button diameter (13cqi) plus a small gap on each side. */
 	const RADIUS = 42;
@@ -45,12 +48,14 @@
 			{noteName(root, settings.noteNames)}
 		</button>
 	{/each}
+	{#if center}<div class="center">{@render center()}</div>{/if}
 </div>
 
 <style>
 	.circle {
 		position: relative;
-		width: min(19rem, 100%);
+		width: 15.5rem;
+		max-width: 100%;
 		aspect-ratio: 1;
 		container-type: inline-size;
 	}
@@ -81,6 +86,17 @@
 		border-radius: 50%;
 		transform: translate(-50%, -50%);
 		font-variant-numeric: lining-nums;
+	}
+
+	/* Inside the hexagon's inner edges: its apothem less half a button, on each side. */
+	.center {
+		position: absolute;
+		inset: 0;
+		margin: auto;
+		width: 58cqi;
+		height: 58cqi;
+		display: grid;
+		place-content: center;
 	}
 
 	.note[aria-pressed='true'] {

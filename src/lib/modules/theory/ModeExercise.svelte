@@ -98,15 +98,18 @@
 		{#if question.kind === 'name-mode'}
 			<Score score={scaleScore(question.notes)} label={m.scale_to_name_label()} />
 		{:else}
-			<Score
-				score={writtenScaleScore(question, written, revealed ? scaleCheck?.notes : undefined)}
-				label={m.your_scale_label()}
-			/>
-			<Score
-				score={scaleScore(withOctave(question.notes))}
-				label={m.correct_scale_label()}
-				hidden={!revealed || (scaleCheck?.ok ?? false)}
-			/>
+			<!-- Side by side where there is room, so the model's staff costs no extra height. -->
+			<div class="scales">
+				<Score
+					score={writtenScaleScore(question, written, revealed ? scaleCheck?.notes : undefined)}
+					label={m.your_scale_label()}
+				/>
+				<Score
+					score={scaleScore(withOctave(question.notes))}
+					label={m.correct_scale_label()}
+					hidden={!revealed || (scaleCheck?.ok ?? false)}
+				/>
+			</div>
 		{/if}
 	{/snippet}
 
@@ -131,6 +134,9 @@
 				arpeggiate
 			/>
 		{/if}
+	{/snippet}
+
+	{#snippet aside()}
 		<ParentAnswer
 			root={parentAnswer.root}
 			parent={parentAnswer.parent}
@@ -182,3 +188,11 @@
 		{/if}
 	{/snippet}
 </ExerciseFrame>
+
+<style>
+	.scales {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+		gap: var(--space-3);
+	}
+</style>

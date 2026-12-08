@@ -103,7 +103,7 @@
 	<title>{m.page_title({ page: m.nav_theory() })}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page" class:in-exercise={question}>
 	<h1>{m.nav_theory()}</h1>
 
 	{#if !question}

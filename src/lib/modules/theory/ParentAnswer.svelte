@@ -26,48 +26,52 @@
 		label={m.parent_root_label()}
 		{disabled}
 		onchange={(value: number | null) => onchange({ root: value, parent })}
-	/>
-	<div class="scales" role="group" aria-label={m.parent_scale_select_label()}>
-		{#if only}
-			<span class="only">{PARENT_NAMES[only][settings.modeLanguage]}</span>
-		{:else}
-			{#each parents as scale (scale)}
-				<button
-					type="button"
-					aria-pressed={parent === scale}
-					{disabled}
-					onclick={() => onchange({ root, parent: parent === scale ? null : scale })}
-				>
-					{PARENT_NAMES[scale][settings.modeLanguage]}
-				</button>
-			{/each}
-		{/if}
-	</div>
+	>
+		{#snippet center()}
+			<div class="scales" role="group" aria-label={m.parent_scale_select_label()}>
+				{#if only}
+					<span class="only">{PARENT_NAMES[only][settings.modeLanguage]}</span>
+				{:else}
+					{#each parents as scale (scale)}
+						<button
+							type="button"
+							aria-pressed={parent === scale}
+							{disabled}
+							onclick={() => onchange({ root, parent: parent === scale ? null : scale })}
+						>
+							{PARENT_NAMES[scale][settings.modeLanguage]}
+						</button>
+					{/each}
+				{/if}
+			</div>
+		{/snippet}
+	</CircleOfFifths>
 </fieldset>
 
 <style>
 	.parent {
 		border: none;
 		padding: 0;
-		margin: var(--space-4) 0 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
+		margin: 0;
 	}
 
 	legend {
 		margin-bottom: var(--space-1);
 	}
 
-	.parent {
-		gap: var(--space-4);
-	}
-
 	.scales {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
+		gap: var(--space-1);
+		align-items: stretch;
+		text-align: center;
+	}
+
+	.scales button {
+		min-height: 0;
+		padding: 0.15rem var(--space-2);
+		font-size: var(--step--1);
+		line-height: 1.2;
 	}
 
 	.scales button[aria-pressed='true'] {

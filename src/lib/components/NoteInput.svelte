@@ -86,6 +86,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-3);
-		margin-top: var(--space-3);
+		margin-top: var(--space-2);
 	}
 </style>

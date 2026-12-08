@@ -77,6 +77,9 @@
 			{revealed}
 			onchange={(m: ModeId) => (mode = m)}
 		/>
+	{/snippet}
+
+	{#snippet aside()}
 		<ParentAnswer
 			root={parent.root}
 			parent={parent.parent}
