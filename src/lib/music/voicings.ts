@@ -38,13 +38,13 @@ const SUS: Shape = {
 	B: { lh: [1, 4, 7], rh: [9, 5] }
 };
 
-/** A suspended chord without its ninth: the fourth or the seventh doubled. */
+/** A suspended chord without its ninth: the root on top in its place. */
 const PLAIN_SUS: Shape = {
-	A: { lh: [1, 7], rh: [4, 5, 7] },
-	B: { lh: [1, 4, 7], rh: [4, 5] }
+	A: { lh: [1, 7], rh: [4, 5, 1] },
+	B: { lh: [1, 4, 7], rh: [1, 5] }
 };
 
-/** The seventh (type A) or the third (type B) doubled in place of a ninth that would clash. */
+/** Half-diminished only: the seventh (type A) or the third (type B) doubled in place of the ninth. */
 const DOUBLED: Shape = {
 	A: { lh: [1, 7], rh: [3, 5, 7] },
 	B: { lh: [1, 3, 7], rh: [3, 5] }
@@ -72,14 +72,15 @@ const ALTERED: Shape = {
 	B: { lh: [1, 3, 7], rh: ['sharp9', 13] }
 };
 
-const DIMINISHED: Shape = {
+/** The root on top in place of a ninth that would clash, on chords that aren't minor. */
+const ROOT_ON_TOP: Shape = {
 	A: { lh: [1, 7], rh: [3, 5, 1] },
 	B: { lh: [1, 3, 7], rh: [1, 5] }
 };
 
 /** Voicings that carry the tensions in each mode's full chord symbol (from Level 7). */
 const WITH_TENSIONS: Partial<Record<ModeId, Shape>> = {
-	'major:3': DOUBLED,
+	'major:3': ELEVENTH,
 	'major:4': SHARP_ELEVEN,
 	'major:7': ELEVENTH,
 	'melodicMinor:2': SUS,
@@ -89,20 +90,22 @@ const WITH_TENSIONS: Partial<Record<ModeId, Shape>> = {
 	'harmonicMinor:2': ELEVENTH,
 	'harmonicMinor:4': SHARP_ELEVEN,
 	'harmonicMinor:5': FLAT_THIRTEEN,
-	'harmonicMinor:7': DIMINISHED
+	'harmonicMinor:7': ROOT_ON_TOP
 };
 
 /**
- * Plain seventh chords take the standard voicings while their ninth is a major ninth. Where it
- * would clash (♭9, ♯9) or the chord is diminished or half-diminished, the third or the seventh
- * is doubled instead.
+ * Plain seventh chords take the standard voicings while their ninth is a major ninth. Only
+ * half-diminished chords double their seventh or third. Where the ninth would clash (♭9, ♯9),
+ * minor chords take the eleventh instead and the others, diminished included, the root on top.
  */
 function plainShape(mode: ModeId): Shape {
 	if (mode === 'melodicMinor:7') return ALTERED;
 	if (mode === 'melodicMinor:2') return PLAIN_SUS;
 	const suffix = modeInfo(mode).seventhSuffix;
-	if (suffix.startsWith('ø') || suffix.startsWith('°')) return DOUBLED;
-	return toneInterval(mode, 9).semitones === 14 ? STANDARD : DOUBLED;
+	if (suffix.startsWith('ø')) return DOUBLED;
+	if (suffix.startsWith('°')) return ROOT_ON_TOP;
+	if (toneInterval(mode, 9).semitones === 14) return STANDARD;
+	return suffix.startsWith('-') ? ELEVENTH : ROOT_ON_TOP;
 }
 
 export function voicingSpec(chord: ChordFlavour, type: VoicingType): VoicingSpec {

@@ -150,13 +150,14 @@ export interface LessonVoicing {
 
 /**
  * Rootless voicings take the colour of the plain chord's two-hand voicing. Where that voicing
- * doubles the seventh instead of a clashing ninth, minor and half-diminished chords take the
- * eleventh, and the others keep just their third, fifth and seventh.
+ * doubles the seventh or puts the root on top instead of a clashing ninth, minor and
+ * half-diminished chords take the eleventh, and the others keep just their third, fifth and
+ * seventh.
  */
 export function rootlessTokens(mode: ModeId, start: 'a' | 'b'): ToneToken[] {
 	const [third, middle, top] = voicingSpec({ mode }, 'A').rh;
 	const minorLike = /^[-ø]/.test(modeInfo(mode).seventhSuffix);
-	const tension = top !== 7 ? [top] : minorLike ? [11 as const] : [];
+	const tension = top !== 7 && top !== 1 ? [top] : minorLike ? [11 as const] : [];
 	return start === 'a' ? [third, middle, 7, ...tension] : [7, ...tension, third, middle];
 }
 
