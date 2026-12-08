@@ -88,6 +88,32 @@ describe('sight-reading levels', () => {
 		expect(notesOf(1, 'anchors').run.key.fifths).toBe(0);
 	});
 
+	it.each(['treble', 'bass'] as const)(
+		'marks every landmark on the %s clef, the high ones and the low ones',
+		(staff) => {
+			const marked = new Set<string>();
+			for (let seed = 1; seed <= 20; seed++) {
+				const prefs = {
+					...SIGHT_READING_DEFAULTS,
+					staff,
+					level: 1 as Level,
+					exercise: 'landmarks' as const
+				};
+				const run = createExercise(prefs, seed);
+				run.parts[0].measures.forEach((measure, m) =>
+					measure.forEach((note, n) => {
+						if (!note.pitch) return;
+						const label = `${note.pitch.letter}${note.pitch.octave}`;
+						const isLandmark = note.pitch.accidental === 0 && LANDMARKS[staff].includes(label);
+						expect(run.referenceIds.has(`p0m${m}n${n}`), label).toBe(isLandmark);
+						if (isLandmark) marked.add(label);
+					})
+				);
+			}
+			expect([...marked].sort()).toEqual([...LANDMARKS[staff]].sort());
+		}
+	);
+
 	it.each([
 		[2, 'stepsAbove', ['D4', 'A4', 'D5', 'A5']],
 		[2, 'stepsBelow', ['B3', 'F4', 'B4', 'F5']],

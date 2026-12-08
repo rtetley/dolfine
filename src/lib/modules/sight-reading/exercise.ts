@@ -1,6 +1,6 @@
 import { m } from '#lib/i18n.ts';
 import type { Level } from '#lib/music/levels.ts';
-import { pitchPool, readingContent } from '#lib/music/sightReadingLevels.ts';
+import { LANDMARKS, pitchPool, readingContent } from '#lib/music/sightReadingLevels.ts';
 import {
 	bassLine,
 	type Clef,
@@ -39,11 +39,6 @@ export interface SightReadingExercise {
 	referenceIds: Set<string>;
 	durationMs: number;
 }
-
-const REFERENCE_PITCHES: Record<Clef, readonly string[]> = {
-	treble: ['G4', 'C4'],
-	bass: ['F3', 'C4']
-};
 
 function parseMeter(text: string): Meter | null {
 	const match = /^(\d+)\/(2|4|8)$/.exec(text);
@@ -149,8 +144,7 @@ export function createExercise(
 					});
 					const label = `${note.pitch.letter}${note.pitch.octave}`;
 					const clef = part.clef === 'bass' ? 'bass' : 'treble';
-					if (note.pitch.accidental === 0 && REFERENCE_PITCHES[clef].includes(label))
-						referenceIds.add(id);
+					if (note.pitch.accidental === 0 && LANDMARKS[clef].includes(label)) referenceIds.add(id);
 				}
 				position += note.ticks;
 			});
