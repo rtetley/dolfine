@@ -27,15 +27,38 @@ describe('plain seventh chords, before tensions', () => {
 		expect(names({ root: F, mode: 'major:4' }, 'B')).toBe('F A E / G C');
 	});
 
-	it('double the seventh or the third on half-diminished and diminished chords', () => {
+	it('double the seventh or the third on half-diminished chords only', () => {
 		expect(names({ root: B, mode: 'major:7' }, 'A')).toBe('B A / D F A');
 		expect(names({ root: B, mode: 'major:7' }, 'B')).toBe('B D A / D F');
-		expect(names({ root: B, mode: 'harmonicMinor:7' }, 'A')).toBe('B A♭ / D F A♭');
 	});
 
-	it('leave out a ninth that would clash, so Phrygian sounds as the -7 it is named', () => {
-		expect(names({ root: E, mode: 'major:3' }, 'A')).toBe('E D / G B D');
-		expect(names({ root: E, mode: 'major:3' }, 'B')).toBe('E G D / G B');
+	it('put the root on top of a diminished chord', () => {
+		expect(names({ root: B, mode: 'harmonicMinor:7' }, 'A')).toBe('B A♭ / D F B');
+		expect(names({ root: B, mode: 'harmonicMinor:7' }, 'B')).toBe('B D A♭ / B F');
+	});
+
+	it('give Phrygian the eleventh in place of a clashing ninth', () => {
+		expect(names({ root: E, mode: 'major:3' }, 'A')).toBe('E D / G B A');
+		expect(names({ root: E, mode: 'major:3' }, 'B')).toBe('E G D / B A');
+	});
+
+	it('put the root on top of other chords whose ninth would clash', () => {
+		expect(names({ root: E, mode: 'harmonicMinor:5' }, 'A')).toBe('E D / G♯ B E');
+		expect(names({ root: F, mode: 'harmonicMinor:6' }, 'A')).toBe('F E / A C F');
+	});
+
+	it('never double the third or the seventh outside half-diminished chords', () => {
+		for (const mode of MODES) {
+			if (mode.seventhSuffix.startsWith('ø')) continue;
+			for (const tensions of [false, true]) {
+				for (const type of ['A', 'B'] as const) {
+					const { lh, rh } = voicingSpec({ mode: mode.id, tensions }, type);
+					const tokens = [...lh, ...rh];
+					expect(tokens.filter((t) => t === 3).length, `${mode.id} ${type}`).toBeLessThan(2);
+					expect(tokens.filter((t) => t === 7).length, `${mode.id} ${type}`).toBeLessThan(2);
+				}
+			}
+		}
 	});
 });
 
@@ -45,8 +68,8 @@ describe('chords with their tensions', () => {
 		expect(names({ root: F, mode: 'major:4', tensions: true }, 'B')).toBe('F A E / G B');
 	});
 
-	it('keep Phrygian a -7 rather than a sus chord', () => {
-		expect(names({ root: E, mode: 'major:3', tensions: true }, 'A')).toBe('E D / G B D');
+	it('keep Phrygian a -7 with its eleventh rather than a sus chord', () => {
+		expect(names({ root: E, mode: 'major:3', tensions: true }, 'A')).toBe('E D / G B A');
 	});
 
 	it('voice Locrian with the 11th', () => {
