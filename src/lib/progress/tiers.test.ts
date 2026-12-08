@@ -27,6 +27,10 @@ function moves(level: 4 | 5 | 6 | 7, tier: number, seeds = 30): Set<number> {
 }
 
 describe('interval tiers', () => {
+	it('are counted where the saved progress reads them', () => {
+		expect(TOP_TIER).toBe(INTERVAL_TIERS.length - 1);
+	});
+
 	it('apply on the one-value levels only', () => {
 		expect(LEVELS.filter(isTiered)).toEqual([4, 5, 6, 7]);
 		for (const level of LEVELS.filter((level) => !isTiered(level)))
@@ -40,8 +44,10 @@ describe('interval tiers', () => {
 				const found = moves(level, tier);
 				expect(Math.max(...found), `level ${level} tier ${tier}`).toBeLessThanOrEqual(maxLeap);
 			});
-			// The top tier gets well past the fifth; the first never goes beyond a third.
-			expect(Math.max(...moves(level, TOP_TIER))).toBeGreaterThanOrEqual(5);
+			// The octave tier gets past the fifth, the top one past the octave; the first never
+			// goes beyond a third.
+			expect(Math.max(...moves(level, 2))).toBeGreaterThanOrEqual(5);
+			expect(Math.max(...moves(level, TOP_TIER))).toBeGreaterThan(7);
 			expect(Math.max(...moves(level, 0))).toBeLessThanOrEqual(2);
 		}
 	});

@@ -1,4 +1,4 @@
-import { clampTier } from '#lib/music/intervalTiers.ts';
+import { clampTier } from '#lib/music/tierCount.ts';
 import { isRecord } from '#lib/state/persisted.ts';
 import { ACHIEVEMENTS } from './achievements';
 import {

@@ -1,4 +1,4 @@
-import { clampTier, TOP_TIER } from '#lib/music/intervalTiers.ts';
+import { clampTier, TOP_TIER } from '#lib/music/tierCount.ts';
 
 /**
  * Where a student stands on the interval tiers of one sight-reading level. A tier opens once

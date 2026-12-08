@@ -6,7 +6,7 @@ import {
 	type TrackId,
 	trackOf
 } from '#lib/progress/ladder.ts';
-import { TOP_TIER } from '#lib/music/intervalTiers.ts';
+import { TOP_TIER } from '#lib/music/tierCount.ts';
 import {
 	placeOnLevel,
 	type ProgressEvent,

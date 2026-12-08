@@ -290,6 +290,8 @@ export function readingContent(
 	const content = drills[drill] ?? drills[drillsAt(level)[0]];
 	if (!content) throw new Error(`Sight-reading level ${level} has no drills`);
 	if (!isTiered(level)) return content;
-	const { maxLeap, leaps } = INTERVAL_TIERS[clampTier(tier)];
-	return { ...content, maxLeap, leaps };
+	const chosen: { maxLeap: number; leaps: LeapWeights; range?: RangeKind } =
+		INTERVAL_TIERS[clampTier(tier)];
+	const { maxLeap, leaps, range = content.range } = chosen;
+	return { ...content, maxLeap, leaps, range };
 }

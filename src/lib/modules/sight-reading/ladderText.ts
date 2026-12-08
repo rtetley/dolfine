@@ -97,5 +97,6 @@ export const drillAbout = (drill: SightReadingDrill): string => DRILL_ABOUT[dril
 export const TIER_LABELS: readonly (() => string)[] = [
 	m.sight_tier_close,
 	m.sight_tier_fifths,
-	m.sight_tier_octaves
+	m.sight_tier_octaves,
+	m.sight_tier_wide
 ];
