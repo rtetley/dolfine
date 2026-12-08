@@ -1,7 +1,6 @@
 import type { Level } from '#lib/music/levels.ts';
 import { type AchievementId, newlyEarned } from './achievements';
 import {
-	emptyTrack,
 	moduleStanding,
 	type ProgressState,
 	type TrackId,
@@ -10,6 +9,7 @@ import {
 	xpFor
 } from './ladder';
 import { KEPT_ANSWERS } from './passRule';
+import { firstTier, recordTierRun } from './tiers';
 
 export interface Answer {
 	track: TrackId;
@@ -39,7 +39,7 @@ export function recordAnswer(state: ProgressState, answer: Answer): Recorded {
 	const drill = levelRecord.drills[exercise] ?? { recent: [], answered: 0, correct: 0 };
 	const point = correct ? 1 : 0;
 	let updatedTrack: TrackProgress = {
-		...emptyTrack(track.unlocked),
+		...track,
 		levels: {
 			...track.levels,
 			[level]: {
@@ -106,4 +106,20 @@ export function placeOnLevel(state: ProgressState, track: TrackId, level: Level)
 	const current = trackOf(state, track);
 	if (current.unlocked >= level) return state;
 	return { ...state, tracks: { ...state.tracks, [track]: { ...current, unlocked: level } } };
+}
+
+/** Folds a sight-reading run into the interval tiers of its level (see `tiers.ts`). */
+export function recordTier(
+	state: ProgressState,
+	level: Level,
+	played: number,
+	passed: boolean
+): { state: ProgressState; opened: number | null } {
+	const track = trackOf(state, 'sight-reading');
+	const { record, opened } = recordTierRun(track.tiers?.[level] ?? firstTier(), played, passed);
+	const tiers = { ...track.tiers, [level]: record };
+	return {
+		state: { ...state, tracks: { ...state.tracks, 'sight-reading': { ...track, tiers } } },
+		opened
+	};
 }

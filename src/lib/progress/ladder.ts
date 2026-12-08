@@ -1,6 +1,7 @@
 import { LEVELS, type Level } from '#lib/music/levels.ts';
 import { drillsOf, type GradedModule } from './curriculum';
 import { ANSWER_RULE, type PassRule } from './passRule';
+import type { TierRecord } from './tiers';
 
 /**
  * The progress ladder for the graded modules (music theory and ear training).
@@ -43,6 +44,8 @@ export interface TrackProgress {
 	/** Highest level open to the student on this track. */
 	unlocked: Level;
 	levels: Partial<Record<Level, LevelRecord>>;
+	/** Sight reading: the interval tiers reached on the one-value levels. */
+	tiers?: Partial<Record<Level, TierRecord>>;
 }
 
 export interface ProgressState {

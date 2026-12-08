@@ -1,3 +1,4 @@
+import { clampTier } from '#lib/music/tierCount.ts';
 import { isRecord } from '#lib/state/persisted.ts';
 import { ACHIEVEMENTS } from './achievements';
 import {
@@ -50,7 +51,23 @@ function readTrack(value: unknown): TrackProgress | null {
 			if (isLevel(level) && record) levels[level] = record;
 		}
 	}
-	return { unlocked: isLevel(value.unlocked) ? value.unlocked : 1, levels };
+	const tiers = readTiers(value.tiers);
+	return {
+		unlocked: isLevel(value.unlocked) ? value.unlocked : 1,
+		levels,
+		...(tiers && { tiers })
+	};
+}
+
+function readTiers(value: unknown): TrackProgress['tiers'] | undefined {
+	if (!isRecord(value)) return undefined;
+	const tiers: NonNullable<TrackProgress['tiers']> = {};
+	for (const [key, raw] of Object.entries(value)) {
+		const level = Number(key);
+		if (isLevel(level) && isRecord(raw))
+			tiers[level] = { open: clampTier(count(raw.open)), passes: count(raw.passes) };
+	}
+	return tiers;
 }
 
 /**

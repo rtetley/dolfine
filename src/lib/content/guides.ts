@@ -14,16 +14,16 @@ const guide = (title: () => string, ...paragraphs: (() => string)[]): Guide => (
 	}
 });
 
-export const SIGHT_READING_GUIDES: Record<'intro' | 'dandelot' | 'technique' | 'modes', Guide> = {
+export const SIGHT_READING_GUIDES: Record<'intro' | 'landmarks' | 'technique' | 'modes', Guide> = {
 	intro: guide(
 		m.guide_sight_reading_intro_title,
 		m.guide_sight_reading_intro_p1,
 		m.guide_sight_reading_intro_p2
 	),
-	dandelot: guide(
-		m.guide_sight_reading_dandelot_title,
-		m.guide_sight_reading_dandelot_p1,
-		m.guide_sight_reading_dandelot_p2
+	landmarks: guide(
+		m.guide_sight_reading_landmarks_title,
+		m.guide_sight_reading_landmarks_p1,
+		m.guide_sight_reading_landmarks_p2
 	),
 	technique: guide(
 		m.guide_sight_reading_technique_title,

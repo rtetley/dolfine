@@ -100,18 +100,18 @@ export const EAR_CURRICULUM: Curriculum<EarSubmodule> = {
  * Each sight-reading level's drills, as in the level table (a test keeps them the same; they are
  * repeated so pages can read progress without loading the generators). A run counts as one answer.
  */
-const FOCUS_AND_REVIEW = ['focus', 'review'] as const;
+const AT_TEMPI = ['at60', 'at80', 'at100'] as const;
 export const SIGHT_READING_CURRICULUM: Curriculum<SightReadingDrill> = {
-	1: stage(1, undefined, ['focus'], TUTORIAL_RULE),
-	2: stage(2, undefined, FOCUS_AND_REVIEW, RUN_RULE),
-	3: stage(3, undefined, FOCUS_AND_REVIEW, RUN_RULE),
-	4: stage(4, undefined, FOCUS_AND_REVIEW, RUN_RULE),
-	5: stage(5, undefined, FOCUS_AND_REVIEW, RUN_RULE),
-	6: stage(6, undefined, FOCUS_AND_REVIEW, RUN_RULE),
-	7: stage(7, undefined, FOCUS_AND_REVIEW, RUN_RULE),
-	8: stage(8, undefined, FOCUS_AND_REVIEW, RUN_RULE),
-	9: stage(9, undefined, ['dotted', 'syncopation', 'compound', 'review'], RUN_RULE),
-	10: stage(10, undefined, ['review'], RUN_RULE)
+	1: stage(1, undefined, ['anchors', 'landmarks'], TUTORIAL_RULE),
+	2: stage(2, undefined, ['stepsAbove', 'stepsBelow', 'neighbours'], TUTORIAL_RULE),
+	3: stage(3, undefined, ['thirdsAbove', 'thirdsBelow', 'allNotes'], TUTORIAL_RULE),
+	4: stage(4, undefined, AT_TEMPI, RUN_RULE),
+	5: stage(5, undefined, AT_TEMPI, RUN_RULE),
+	6: stage(6, undefined, AT_TEMPI, RUN_RULE),
+	7: stage(7, undefined, AT_TEMPI, RUN_RULE),
+	8: stage(8, undefined, ['dotted', 'syncopation', 'compound', 'review'], RUN_RULE),
+	9: stage(9, undefined, ['together'], RUN_RULE),
+	10: stage(10, undefined, ['together'], RUN_RULE)
 };
 
 export type GradedModule = 'theory' | 'ear' | 'sight-reading';

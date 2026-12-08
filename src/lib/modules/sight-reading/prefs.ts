@@ -9,9 +9,15 @@ export type KeyModeChoice = 'major' | 'minor' | 'either';
 /** `voice`: the student says the note names aloud and the microphone checks name and timing. */
 export type AnswerInput = 'midi' | 'voice';
 
+/**
+ * The sight-reading menus, one screen at a time as in a game: the clef first, then what to do on
+ * it (the graded ladder, chill mode, the options), then the levels.
+ */
+export type MenuScreen = 'clef' | 'home' | 'ladder' | 'chill' | 'options';
+
 export interface SightReadingPrefs extends Record<string, unknown> {
 	level: Level;
-	/** The level's drill: its new element ("focus"), a review, or a level 9 rhythm figure. */
+	/** The level's drill: a tutorial step, a tempo, or a rhythm figure. */
 	exercise: SightReadingDrill;
 	staff: StaffChoice;
 	mode: ReadingMode;
@@ -25,11 +31,13 @@ export interface SightReadingPrefs extends Record<string, unknown> {
 	tempo: number;
 	bars: number;
 	previewSeconds: number;
+	/** The interval tier chosen on each one-value level, by level; the highest open if unset. */
+	tiers: Record<string, number>;
 }
 
 export const SIGHT_READING_DEFAULTS: SightReadingPrefs = {
 	level: 1,
-	exercise: 'focus',
+	exercise: 'anchors',
 	staff: 'treble',
 	mode: 'performance',
 	input: 'midi',
@@ -41,8 +49,12 @@ export const SIGHT_READING_DEFAULTS: SightReadingPrefs = {
 	meter: 'level',
 	tempo: 0,
 	bars: 0,
-	previewSeconds: 30
+	previewSeconds: 30,
+	tiers: {}
 };
+
+/** A piece is two, three or four lines of four bars; 0 takes the level's. */
+export const BAR_CHOICES: readonly number[] = [8, 12, 16];
 
 export const METER_OPTIONS = ['level', '2/4', '3/4', '4/4', '6/8', '12/8', '5/8', '7/8'] as const;
 

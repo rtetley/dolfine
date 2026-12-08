@@ -11,6 +11,8 @@
 		performance: Performance;
 		scored: boolean;
 		stopped?: boolean;
+		/** Chill mode: the run was only read, never checked. */
+		chill?: boolean;
 		showReferences?: boolean;
 		canLevelUp: boolean;
 		onrestart: () => void;
@@ -25,6 +27,7 @@
 		performance,
 		scored,
 		stopped = false,
+		chill = false,
 		showReferences = false,
 		canLevelUp,
 		onrestart,
@@ -34,7 +37,7 @@
 		onsetup
 	}: Props = $props();
 
-	const summary = $derived(scored && !stopped ? scoreRun(exercise, performance) : null);
+	const summary = $derived(scored && !stopped && !chill ? scoreRun(exercise, performance) : null);
 	const heard = $derived(
 		summary
 			? heardLabels(summary.notes, performance, settings.noteNames, exercise.key.fifths < 0)
@@ -86,7 +89,9 @@
 		</p>
 		{#if heard && heard.size > 0}<p class="legend">{m.results_heard_hint()}</p>{/if}
 	{:else}
-		<p class="result-line">{stopped ? m.results_stopped() : m.results_unscored()}</p>
+		<p class="result-line">
+			{stopped ? m.results_stopped() : chill ? m.sight_chill_done() : m.results_unscored()}
+		</p>
 	{/if}
 
 	<div class="actions">

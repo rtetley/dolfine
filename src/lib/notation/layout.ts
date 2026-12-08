@@ -6,9 +6,13 @@ export const SYSTEM_GAP = 36;
 export const TOP_PADDING = 34;
 export const SIDE_PADDING = 10;
 
+/** Bars are grouped by 1, 2 or 4 to a line, as phrases are, never 3. */
+const LINE_GROUPS = [4, 2, 1] as const;
+
 export function measuresPerLine(width: number, total: number, preferred = 4): number {
-	const fit = Math.max(1, Math.floor(width / 190));
-	return Math.max(1, Math.min(preferred, fit, total));
+	const room = Math.min(preferred, Math.max(1, Math.floor(width / 190)));
+	const group = LINE_GROUPS.find((size) => size <= room) ?? 1;
+	return Math.max(1, Math.min(group, total));
 }
 
 export interface ScoreLines {

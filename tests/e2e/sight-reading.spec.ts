@@ -13,13 +13,23 @@ const notes = async (score: Locator): Promise<string> =>
 
 const staff = (page: Page): Locator => page.locator('figure.score').first();
 
+/** Through the menus: the clef first, then the main menu. */
+async function openMenu(page: Page, clef = 'Treble clef', query = ''): Promise<void> {
+	await page.goto(`sight-reading${query}`);
+	await page.getByRole('button', { name: clef }).click();
+}
+
+const startButton = (page: Page): Locator => page.getByRole('button', { name: /^Start · Level/ });
+
 test.describe('sight reading', () => {
 	test('practice mode shows a fresh exercise and keeps time on demand', async ({ page }) => {
-		await page.goto('sight-reading');
+		await openMenu(page);
+		await page.getByRole('button', { name: /^Options/ }).click();
 		await page
 			.getByRole('combobox', { name: 'Mode', exact: true })
 			.selectOption('Practice · untimed');
-		await page.getByRole('button', { name: 'Start' }).click();
+		await page.getByRole('button', { name: 'Done' }).click();
+		await startButton(page).click();
 
 		const score = page.locator('figure.score svg').first();
 		await expect(score).toBeVisible();
@@ -39,8 +49,8 @@ test.describe('sight reading', () => {
 
 	test('a timed run without MIDI ends on an unscored result', async ({ page }) => {
 		await seedStorage(page, { 'prefs:sight-reading': QUICK_RUN });
-		await page.goto('sight-reading');
-		await page.getByRole('button', { name: 'Start' }).click();
+		await openMenu(page);
+		await startButton(page).click();
 		await expect(page.getByText(/Preview · \d+s/)).toBeVisible();
 		await page.getByRole('button', { name: 'Start now' }).click();
 
@@ -49,13 +59,13 @@ test.describe('sight reading', () => {
 			page.getByRole('figure', { name: 'Exercise with results' }).locator('svg')
 		).toBeVisible();
 		await page.getByRole('button', { name: 'Back to setup' }).click();
-		await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Graded ladder' })).toBeVisible();
 	});
 
 	test('a finished run restarts the same exercise without the preview', async ({ page }) => {
 		await seedStorage(page, { 'prefs:sight-reading': QUICK_RUN });
-		await page.goto('sight-reading');
-		await page.getByRole('button', { name: 'Start' }).click();
+		await openMenu(page);
+		await startButton(page).click();
 		await page.getByRole('button', { name: 'Start now' }).click();
 		await expect(page.getByText(/this run was not scored/)).toBeVisible({ timeout: 15_000 });
 		const summary = await page.locator('.summary').textContent();
@@ -70,11 +80,11 @@ test.describe('sight reading', () => {
 	test('a timed run with a MIDI keyboard is scored', async ({ page }) => {
 		await installFakeMidi(page);
 		await seedStorage(page, { 'prefs:sight-reading': QUICK_RUN });
-		await page.goto('sight-reading');
+		await openMenu(page);
 		await page.getByRole('button', { name: 'Connect MIDI keyboard' }).click();
 		await expect(page.getByText('MIDI ready · E2E Keyboard')).toBeVisible();
 
-		await page.getByRole('button', { name: 'Start' }).click();
+		await startButton(page).click();
 		await page.getByRole('button', { name: 'Start now' }).click();
 		await expect(page.getByText('pitch accuracy')).toBeVisible({ timeout: 15_000 });
 		await expect(
@@ -97,8 +107,8 @@ test.describe('sight reading', () => {
 			};
 		});
 		await seedStorage(page, { 'prefs:sight-reading': { ...SLOW_RUN, meter: '4/4' } });
-		await page.goto('sight-reading');
-		await page.getByRole('button', { name: 'Start' }).click();
+		await openMenu(page);
+		await startButton(page).click();
 		await page.getByRole('button', { name: 'Start now' }).click();
 
 		const appeared = await page.waitForFunction(() => {
@@ -127,8 +137,8 @@ test.describe('sight reading', () => {
 
 	test('stopping a run keeps the exercise on screen', async ({ page }) => {
 		await seedStorage(page, { 'prefs:sight-reading': SLOW_RUN });
-		await page.goto('sight-reading');
-		await page.getByRole('button', { name: 'Start' }).click();
+		await openMenu(page);
+		await startButton(page).click();
 		await page.getByRole('button', { name: 'Start now' }).click();
 		await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeVisible();
 		const before = await notes(staff(page));
@@ -141,8 +151,8 @@ test.describe('sight reading', () => {
 
 	test('restarting mid-run starts over with a count-in', async ({ page }) => {
 		await seedStorage(page, { 'prefs:sight-reading': SLOW_RUN });
-		await page.goto('sight-reading');
-		await page.getByRole('button', { name: 'Start' }).click();
+		await openMenu(page);
+		await startButton(page).click();
 		await page.getByRole('button', { name: 'Start now' }).click();
 		await expect(page.locator('.caption')).toHaveText('count-in');
 		await expect(page.locator('.caption')).not.toHaveText('count-in', { timeout: 10_000 });
@@ -154,8 +164,8 @@ test.describe('sight reading', () => {
 
 	test('a stopped exercise can be practised, then played at tempo again', async ({ page }) => {
 		await seedStorage(page, { 'prefs:sight-reading': SLOW_RUN });
-		await page.goto('sight-reading');
-		await page.getByRole('button', { name: 'Start' }).click();
+		await openMenu(page);
+		await startButton(page).click();
 		await page.getByRole('button', { name: 'Stop' }).click();
 		const summary = await page.locator('.summary').textContent();
 
@@ -182,45 +192,55 @@ test.describe('sight reading', () => {
 	});
 
 	test('spoken reading asks for the microphone set-up before the first run', async ({ page }) => {
-		await page.goto('sight-reading');
-		const staffChoice = page.getByRole('combobox', { name: 'Staff' });
-		await staffChoice.selectOption('grand');
+		await openMenu(page, 'Grand staff (piano)');
+		await page.getByRole('button', { name: /^Options/ }).click();
 		await page
 			.getByRole('combobox', { name: 'Answer with' })
 			.selectOption('Your voice: say the note names');
 
-		await expect(staffChoice.locator('option', { hasText: 'Grand staff' })).toHaveCount(0);
-		await expect(staffChoice).toHaveValue('treble');
 		const setup = page.getByRole('region', { name: 'Microphone set-up' });
 		await expect(setup).toContainText('not how high or low you say it');
 		await expect(setup).toContainText('Then seven made-up syllables, once each:');
 		await expect(setup.getByRole('button', { name: 'Set up the microphone' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Start' })).toBeDisabled();
 		await expect(page.getByRole('button', { name: 'Connect MIDI keyboard' })).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Done' }).click();
+		await expect(page.getByText('Sight reading · treble clef')).toBeVisible();
+		await expect(startButton(page)).toBeDisabled();
+		await expect(startButton(page)).toContainText('Set up the microphone in the options first.');
+		await page.getByRole('button', { name: 'Back', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Grand staff (piano)' })).toHaveCount(0);
 	});
 
 	test('collection mode is announced while on, and can be turned off', async ({ page }) => {
 		await seedStorage(page, { 'prefs:sight-reading': { ...QUICK_RUN, input: 'voice' } });
-		await page.goto('sight-reading?collect');
+		await openMenu(page, 'Treble clef', '?collect');
+		await page.getByRole('button', { name: /^Options/ }).click();
 		const notice = page.getByRole('status').filter({ hasText: 'Collection mode is on' });
 		await expect(notice).toBeVisible();
 		await notice.getByRole('button', { name: 'Turn off' }).click();
 		await expect(notice).toHaveCount(0);
-		await page.goto('sight-reading');
+		await openMenu(page);
+		await page.getByRole('button', { name: /^Options/ }).click();
+		await expect(page.getByRole('region', { name: 'Microphone set-up' })).toBeVisible();
 		await expect(page.getByText('Collection mode is on')).toHaveCount(0);
 	});
 
-	test('levels follow Dandelot, open one by one, and a drill starts from the map', async ({
+	test('the tutorial opens level by level, explaining each step before it is read', async ({
 		page
 	}) => {
-		await page.goto('sight-reading');
-		const first = page.getByRole('region', { name: /Level 1\s*Landmark notes/ });
-		await expect(first).toContainText('C and G on the treble clef');
-		const second = page.getByRole('region', { name: /Level 2\s*Landmarks and their neighbours/ });
+		await openMenu(page);
+		await page.getByRole('button', { name: /^Graded ladder/ }).click();
+		const first = page.getByRole('region', { name: /Level 1\s*Tutorial: landmark notes/ });
+		await expect(first).toContainText('G and middle C on the treble clef');
+		const second = page.getByRole('region', {
+			name: /Level 2\s*Tutorial: a step from the landmarks/
+		});
 		await expect(second).toContainText('Locked');
-		await expect(second.getByRole('button', { name: /Review/ })).toBeDisabled();
-		await first.getByRole('button', { name: /New element/ }).click();
+		await expect(second.getByRole('button', { name: /A step below/ })).toBeDisabled();
+		await first.getByRole('button', { name: /Clef note and middle C/ }).click();
 		await expect(page.getByText(/Level 1/).first()).toBeVisible();
+		await expect(page.getByText(/Two notes to start/)).toBeVisible();
 		await expect(page.getByRole('figure').first()).toBeVisible();
 	});
 
@@ -239,10 +259,115 @@ test.describe('sight reading', () => {
 				templates: Object.fromEntries(letters.map((letter) => [letter, take]))
 			}
 		});
-		await page.goto('sight-reading');
+		await openMenu(page);
+		await page.getByRole('button', { name: /^Options/ }).click();
 		await expect(page.getByText('Microphone set up for C D E F G A B.')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Set up again' })).toBeVisible();
-		await page.getByRole('button', { name: 'Start' }).click();
+		await page.getByRole('button', { name: 'Done' }).click();
+		await startButton(page).click();
 		await expect(page.getByText(/Preview · \d+s/)).toBeVisible();
+	});
+
+	test('the clef comes first, then the menu that leads to the levels', async ({ page }) => {
+		await page.goto('sight-reading');
+		await expect(page.getByRole('region', { name: 'Choose a clef' })).toBeVisible();
+		await expect(page.getByRole('region', { name: /Level 1/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Bass clef' }).click();
+
+		const menu = page.getByRole('region', { name: 'What would you like to do?' });
+		await expect(menu).toContainText('Sight reading · bass clef');
+		await menu.getByRole('button', { name: /^Graded ladder/ }).click();
+		await expect(page.getByRole('region', { name: /Level 1\s*Tutorial/ })).toBeVisible();
+		await expect(page.getByText(/F and middle C on the bass clef/).first()).toBeVisible();
+		await page.getByRole('button', { name: 'Back', exact: true }).click();
+		await expect(menu).toBeVisible();
+	});
+
+	test('chill mode reads any open level without grading it', async ({ page }) => {
+		await seedStorage(page, {
+			'prefs:sight-reading': QUICK_RUN,
+			progress: { tracks: { 'sight-reading': { unlocked: 4, levels: {} } } }
+		});
+		await openMenu(page);
+		await page.getByRole('button', { name: /^Chill mode/ }).click();
+		const chill = page.getByRole('region', { name: 'Chill mode' });
+		await expect(chill.getByRole('heading', { level: 3 })).toHaveCount(4);
+		const eighths = chill.getByRole('region', { name: /Level 4/ });
+		await expect(eighths.getByRole('button', { name: 'Up to a fifth' })).toBeDisabled();
+		await eighths.getByRole('button', { name: 'At 80 bpm' }).click();
+
+		await expect(page.getByText('Chill mode · not graded')).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Progress on this exercise' })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Start now' }).click();
+		await expect(page.getByText(/Chill mode doesn’t listen or check anything/)).toBeVisible({
+			timeout: 15_000
+		});
+		await expect(page.getByRole('button', { name: /Level up|Next level/ })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Back to setup' }).click();
+		await expect(chill).toBeVisible();
+	});
+
+	test('chill mode never asks for the microphone, even set to answer by voice', async ({
+		page
+	}) => {
+		await page.addInitScript(() => {
+			Object.assign(window, { __micAsked: 0 });
+			navigator.mediaDevices.getUserMedia = () => {
+				(window as unknown as { __micAsked: number }).__micAsked++;
+				return Promise.reject(new Error('no microphone in chill mode'));
+			};
+		});
+		await seedStorage(page, { 'prefs:sight-reading': { ...QUICK_RUN, input: 'voice' } });
+		await openMenu(page);
+		await page.getByRole('button', { name: /^Chill mode/ }).click();
+		await page.getByRole('button', { name: 'Clef note and middle C' }).click();
+		await page.getByRole('button', { name: 'Start now' }).click();
+		await expect(page.getByText(/Chill mode doesn’t listen or check anything/)).toBeVisible({
+			timeout: 15_000
+		});
+		expect(
+			await page.evaluate(() => (window as unknown as { __micAsked: number }).__micAsked)
+		).toBe(0);
+	});
+
+	test('chill mode does not check a MIDI keyboard either', async ({ page }) => {
+		await installFakeMidi(page);
+		await seedStorage(page, { 'prefs:sight-reading': QUICK_RUN });
+		await openMenu(page);
+		await page.getByRole('button', { name: 'Connect MIDI keyboard' }).click();
+		await expect(page.getByText('MIDI ready · E2E Keyboard')).toBeVisible();
+		await page.getByRole('button', { name: /^Chill mode/ }).click();
+		await page.getByRole('button', { name: 'Clef note and middle C' }).click();
+		await page.getByRole('button', { name: 'Start now' }).click();
+		await expect(page.getByText(/Chill mode doesn’t listen or check anything/)).toBeVisible({
+			timeout: 15_000
+		});
+		await expect(page.getByText('pitch accuracy')).toHaveCount(0);
+	});
+
+	test('the one-value levels open wider intervals tier by tier', async ({ page }) => {
+		await seedStorage(page, {
+			'prefs:sight-reading': { ...QUICK_RUN, level: 5, exercise: 'at60' },
+			progress: {
+				tracks: {
+					'sight-reading': { unlocked: 5, levels: {}, tiers: { 5: { open: 1, passes: 2 } } }
+				}
+			}
+		});
+		await openMenu(page);
+		await startButton(page).click();
+		const tiers = page.getByRole('group', { name: 'Intervals' });
+		await expect(tiers.getByRole('button', { name: 'Up to a fifth' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(tiers.getByRole('button', { name: 'Up to an octave' })).toBeDisabled();
+		await expect(page.getByText('2 of 3 passing runs, then: Up to an octave.')).toBeVisible();
+
+		await tiers.getByRole('button', { name: 'Steps and thirds' }).click();
+		await expect(tiers.getByRole('button', { name: 'Steps and thirds' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 	});
 });

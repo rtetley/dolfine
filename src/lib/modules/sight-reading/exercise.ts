@@ -1,6 +1,6 @@
 import { m } from '#lib/i18n.ts';
 import type { Level } from '#lib/music/levels.ts';
-import { pitchPool, readingContent } from '#lib/music/sightReadingLevels.ts';
+import { LANDMARKS, pitchPool, readingContent } from '#lib/music/sightReadingLevels.ts';
 import {
 	bassLine,
 	type Clef,
@@ -39,11 +39,6 @@ export interface SightReadingExercise {
 	referenceIds: Set<string>;
 	durationMs: number;
 }
-
-const REFERENCE_PITCHES: Record<Clef, readonly string[]> = {
-	treble: ['G4', 'C4'],
-	bass: ['F3', 'C4']
-};
 
 function parseMeter(text: string): Meter | null {
 	const match = /^(\d+)\/(2|4|8)$/.exec(text);
@@ -87,9 +82,14 @@ export function spokenTempo(tempo: number, gapTicks: number): number {
 	return Number.isFinite(fastest) ? Math.min(tempo, Math.max(fastest, 1)) : tempo;
 }
 
-export function createExercise(prefs: SightReadingPrefs, seed: number): SightReadingExercise {
+/** A fresh exercise; `tier` is the interval tier, on the levels that read one value at a time. */
+export function createExercise(
+	prefs: SightReadingPrefs,
+	seed: number,
+	tier = 0
+): SightReadingExercise {
 	const rng = createRng(seed);
-	const level = readingContent(prefs.level, prefs.exercise);
+	const level = readingContent(prefs.level, prefs.exercise, tier);
 	// Triplets fill quarter-note beats: a compound meter chosen in setup can't hold them.
 	const chosenMeter = parseMeter(prefs.meter);
 	const tripletsOnly = level.uniform === 'triplets' || level.uniform === 'sixteenthTriplets';
@@ -113,7 +113,8 @@ export function createExercise(prefs: SightReadingPrefs, seed: number): SightRea
 		accidentalRate: level.accidentalRate,
 		pool: level.pitches ? pitchPool(melodyClef, level.pitches) : undefined,
 		moves: level.moves,
-		uniform: level.uniform
+		uniform: level.uniform,
+		leaps: level.leaps
 	};
 	const parts: SightReadingExercise['parts'] = [
 		{ clef: melodyClef, measures: generateMelody(settings, rng) }
@@ -143,8 +144,7 @@ export function createExercise(prefs: SightReadingPrefs, seed: number): SightRea
 					});
 					const label = `${note.pitch.letter}${note.pitch.octave}`;
 					const clef = part.clef === 'bass' ? 'bass' : 'treble';
-					if (note.pitch.accidental === 0 && REFERENCE_PITCHES[clef].includes(label))
-						referenceIds.add(id);
+					if (note.pitch.accidental === 0 && LANDMARKS[clef].includes(label)) referenceIds.add(id);
 				}
 				position += note.ticks;
 			});
