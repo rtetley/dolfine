@@ -98,4 +98,43 @@ describe('Score', () => {
 			expect(Math.abs(above - below)).toBeLessThanOrEqual(1.5);
 		});
 	});
+
+	it('beams each triplet with one stem direction and marks it with a 3', async () => {
+		const triplet = (m: number, pitches: string[]) =>
+			pitches.map((pitch, i) => ({
+				id: `${m}-${i}`,
+				ticks: 4,
+				rest: false,
+				triplet: true,
+				pitches: [parsePitch(pitch)]
+			}));
+		const score: ScoreModel = {
+			meter: { beats: 2, unit: 4 },
+			parts: [
+				{
+					clef: 'treble',
+					measures: [
+						[...triplet(0, ['D5', 'B4', 'G4']), ...triplet(1, ['D4', 'F5', 'A4'])],
+						[...triplet(2, ['C4', 'E4', 'G4']), ...triplet(3, ['A5', 'F5', 'D5'])]
+					]
+				}
+			]
+		};
+		const { svg } = await renderLayout(score);
+		const tuplets = [...svg.querySelectorAll('.vf-tuplet')];
+		expect(tuplets).toHaveLength(4);
+		// SMuFL's tuplet3 glyph.
+		tuplets.forEach((tuplet) => expect(tuplet.textContent).toBe('\uE883'));
+
+		// Stems go up on the right of the notehead and down on its left.
+		const heads = [...svg.querySelectorAll('.vf-notehead')].map((h) => h.getBoundingClientRect());
+		const stems = [...svg.querySelectorAll('.vf-stem')].map((stem, i) => {
+			const box = stem.getBoundingClientRect();
+			return box.left > heads[i].left + heads[i].width / 2 ? 'up' : 'down';
+		});
+		expect(stems).toHaveLength(12);
+		for (let g = 0; g < 12; g += 3) {
+			expect(new Set(stems.slice(g, g + 3)).size, `group ${g / 3}`).toBe(1);
+		}
+	});
 });

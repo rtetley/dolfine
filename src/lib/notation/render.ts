@@ -227,27 +227,38 @@ export function renderScore(
 						if (key) staveNote.setKeyStyle(k, { fillStyle: colors[key], strokeStyle: colors[key] });
 					});
 				});
-				const tuplets = tripletGroups(expanded).map((group) => group.map((i) => notes[i]));
-				tuplets.forEach(
-					(group) => new Tuplet(group, { numNotes: 3, notesOccupied: 2, ratioed: false })
-				);
+				const groups = tripletGroups(expanded).map((group) => group.map((i) => notes[i]));
+				// Beam each triplet first, so its stems share one direction, then put the 3 on the
+				// beam side: on top when the stems go up, underneath when they go down.
+				const tupletBeams = groups
+					.filter((group) => group.every((n) => !n.isRest()))
+					.map((group) => new Beam(group, true));
+				const tuplets = groups.map((group) => {
+					const beamed = group.every((n) => !n.isRest());
+					const stemsDown = group.find((n) => !n.isRest())?.getStemDirection() === -1;
+					return new Tuplet(group, {
+						numNotes: 3,
+						notesOccupied: 2,
+						ratioed: false,
+						bracketed: !beamed,
+						location: stemsDown ? Tuplet.LOCATION_BOTTOM : Tuplet.LOCATION_TOP
+					});
+				});
 				const voice = new Voice(
 					score.meter ? { numBeats: score.meter.beats, beatValue: score.meter.unit } : undefined
 				);
 				voice.setMode(Voice.Mode.SOFT);
 				voice.addTickables(notes);
-				const tripletNotes = new Set(tuplets.flat());
+				const tripletNotes = new Set(groups.flat());
 				const beams = Beam.generateBeams(
 					notes.filter((n) => !tripletNotes.has(n)),
 					timeGroups ? { groups: timeGroups } : undefined
 				);
-				const tupletBeams = tuplets
-					.filter((group) => group.every((n) => !n.isRest()))
-					.map((group) => new Beam(group));
 				return {
 					voice,
 					notes,
 					expanded,
+					tuplets,
 					beams: [...beams, ...tupletBeams],
 					stave: staves[p],
 					part: p
@@ -261,9 +272,10 @@ export function renderScore(
 				Math.max(40, x + width - noteStart - 14)
 			);
 
-			drawn.forEach(({ voice, stave, beams, notes, expanded, part }) => {
+			drawn.forEach(({ voice, stave, beams, tuplets, notes, expanded, part }) => {
 				voice.draw(context, stave);
 				beams.forEach((beam) => beam.setContext(context).draw());
+				tuplets.forEach((tuplet) => tuplet.setContext(context).draw());
 				notes.forEach((staveNote, i) => {
 					const note = expanded[i];
 					layout.notes.push({
