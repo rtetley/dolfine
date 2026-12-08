@@ -71,7 +71,8 @@
 	.piano {
 		--key: calc(100% / var(--whites));
 		position: relative;
-		height: 8.5rem;
+		/* Shorter on short screens, so the whole exercise stays on one screen. */
+		height: clamp(5rem, 14dvh, 8rem);
 		width: 100%;
 		max-width: 60rem;
 		user-select: none;

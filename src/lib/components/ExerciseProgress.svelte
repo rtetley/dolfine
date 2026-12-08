@@ -70,12 +70,11 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2) var(--space-4);
-		max-width: var(--measure);
-		margin: var(--space-2) 0 var(--space-4);
+		margin: var(--space-1) 0 var(--space-3);
 	}
 
 	.exercise-progress > :global(.level-progress) {
-		flex: 1 1 16rem;
+		flex: 0 1 32rem;
 	}
 
 	/* Holds the room of the button that appears once the exercise is passed. */

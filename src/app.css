@@ -225,6 +225,20 @@ hr {
 	padding: var(--space-6) var(--space-5) var(--space-7);
 }
 
+/* While an exercise is open, the page title shrinks so the whole exercise fits on one screen. */
+.page.in-exercise {
+	padding-top: var(--space-4);
+}
+
+.page.in-exercise > h1 {
+	font-size: var(--step-1);
+	margin: 0;
+}
+
+.page.in-exercise > .label {
+	margin: 0;
+}
+
 .lede {
 	color: var(--ink-soft);
 	font-style: italic;
